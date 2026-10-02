@@ -20,7 +20,7 @@
     "error_email_taken": "An account with that email already exists.",
     "error_invalid_credentials": "Wrong email or password.",
     "error_invalid_email": "Please enter a valid email address.",
-    "error_invalid_password": "Password must be at least 6 characters.",
+    "error_invalid_password": "Password must be at least 8 characters.",
     "failed_to_send_recovery_email": "Failed to send recovery email",
     "fetching_account": "Fetching account information...",
     "games_clan_tag": "Clan Tag",

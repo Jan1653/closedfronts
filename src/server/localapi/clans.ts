@@ -51,6 +51,38 @@ export function canonicalTag(tag: string): string {
   return tag.trim().toUpperCase();
 }
 
+// Discord invite links are rendered as <a href> for every visitor, so only real
+// invites get stored, normalised to https://discord.gg/{code} (the form the
+// client expects). Anything else (javascript:, other sites) is rejected.
+// -> normalised URL, null (cleared), or undefined (invalid).
+const DISCORD_INVITE_RE =
+  /^(?:https?:\/\/)?(?:www\.)?(?:discord\.gg|discord(?:app)?\.com\/invite)\/([A-Za-z0-9-]{2,32})\/?$/i;
+export function normalizeDiscordUrl(value: unknown): string | null | undefined {
+  if (value === null || value === "") return null;
+  if (typeof value !== "string") return undefined;
+  const m = DISCORD_INVITE_RE.exec(value.trim());
+  return m ? `https://discord.gg/${m[1]}` : undefined;
+}
+
+export type MemberActionKind = "kick" | "promote" | "demote" | "transfer";
+
+// Who may do what to whom inside a clan. The leader can only leave the leader
+// role by transferring it, so nobody can kick or demote the leader (an officer
+// kicking the leader would otherwise take over or orphan the clan).
+export function memberActionAllowed(
+  kind: MemberActionKind,
+  actor: ClanRole | null,
+  target: ClanRole | null,
+  isSelf: boolean,
+): boolean {
+  if (!actor || !target || isSelf || target === "leader") return false;
+  if (kind === "kick") {
+    if (actor === "leader") return true;
+    return actor === "officer" && target === "member";
+  }
+  return actor === "leader";
+}
+
 /** ClanInfo wire shape (matches ClanInfoSchema). */
 export interface ClanInfoWire {
   name: string;
@@ -81,7 +113,18 @@ export class ClansStore {
       }
     } catch {
       // No file yet / unreadable — start empty.
+      return;
     }
+    // Links saved before the invite check: keep real invites, drop the rest.
+    let cleaned = false;
+    for (const clan of this.data.clans) {
+      const url = normalizeDiscordUrl(clan.discordUrl) ?? null;
+      if (url !== clan.discordUrl) {
+        clan.discordUrl = url;
+        cleaned = true;
+      }
+    }
+    if (cleaned) this.save();
   }
 
   private save(): void {
@@ -316,8 +359,10 @@ export class ClansStore {
       clan.name = patch.name.trim().slice(0, 35) || clan.name;
     if (typeof patch.description === "string")
       clan.description = patch.description.slice(0, 200);
-    if (patch.discordUrl !== undefined)
-      clan.discordUrl = patch.discordUrl || null;
+    if (patch.discordUrl !== undefined) {
+      const url = normalizeDiscordUrl(patch.discordUrl);
+      if (url !== undefined) clan.discordUrl = url;
+    }
     if (typeof patch.isOpen === "boolean") clan.isOpen = patch.isOpen;
     this.save();
   }

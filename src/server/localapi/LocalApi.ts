@@ -1,4 +1,6 @@
+import { timingSafeEqual } from "crypto";
 import express, { type Request, type Response } from "express";
+import rateLimit from "express-rate-limit";
 import fs from "fs";
 import { importJWK, jwtVerify } from "jose";
 import path from "path";
@@ -8,7 +10,13 @@ import {
   isUnlockComplete,
   type CosmeticStats,
 } from "../../core/CosmeticSchemas";
-import { ClansStore, isValidClanTag } from "./clans";
+import { securityHeaders } from "../SecurityHeaders";
+import {
+  ClansStore,
+  isValidClanTag,
+  memberActionAllowed,
+  normalizeDiscordUrl,
+} from "./clans";
 import { GamesStore } from "./games";
 import { createSigner } from "./keys";
 import { MapsStore } from "./maps";
@@ -164,6 +172,65 @@ function clearSessionCookie(res: Response, secure: boolean): void {
 }
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const MIN_PASSWORD_LENGTH = 8;
+
+// Brute-force guard per email (not per IP: IPs are cheap to rotate). After
+// LOGIN_MAX_FAILS wrong passwords within LOGIN_WINDOW_MS the email is locked
+// until the window has passed. A correct login clears the counter.
+const LOGIN_MAX_FAILS = 10;
+const LOGIN_WINDOW_MS = 15 * 60 * 1000;
+const loginFails = new Map<string, number[]>();
+
+function loginLocked(email: string, now = Date.now()): boolean {
+  const key = email.trim().toLowerCase();
+  const recent = (loginFails.get(key) ?? []).filter(
+    (t) => now - t < LOGIN_WINDOW_MS,
+  );
+  if (recent.length) loginFails.set(key, recent);
+  else loginFails.delete(key);
+  return recent.length >= LOGIN_MAX_FAILS;
+}
+
+function loginFailed(email: string, now = Date.now()): void {
+  const key = email.trim().toLowerCase();
+  const list = loginFails.get(key) ?? [];
+  list.push(now);
+  loginFails.set(key, list.slice(-LOGIN_MAX_FAILS));
+  // Bound memory: drop the oldest entries if someone sprays many emails.
+  if (loginFails.size > 50_000) {
+    const first = loginFails.keys().next().value;
+    if (first !== undefined) loginFails.delete(first);
+  }
+}
+
+// Requests that come straight from this container (the game server's archive
+// call) rather than through nginx, which always sets X-Real-IP.
+function isInternalRequest(req: Request): boolean {
+  const remote = req.socket.remoteAddress ?? "";
+  return (
+    ["127.0.0.1", "::1", "::ffff:127.0.0.1"].includes(remote) &&
+    req.headers["x-real-ip"] === undefined &&
+    req.headers["x-forwarded-for"] === undefined
+  );
+}
+
+function sameSecret(given: unknown, expected: string): boolean {
+  if (typeof given !== "string") return false;
+  const a = Buffer.from(given);
+  const b = Buffer.from(expected);
+  return a.length === b.length && timingSafeEqual(a, b);
+}
+
+// Per-IP limits on top of the per-email guard. JSON error bodies match the
+// rest of the API.
+const limiter = (windowMs: number, limit: number) =>
+  rateLimit({
+    windowMs,
+    limit,
+    standardHeaders: "draft-7",
+    legacyHeaders: false,
+    message: { error: "rate_limited" },
+  });
 
 async function main() {
   const store = new AccountStore(DB_PATH);
@@ -212,6 +279,12 @@ async function main() {
 
   const app = express();
   app.set("trust proxy", 3);
+  app.use(securityHeaders);
+  // Auth: generous for real players (shared IPs), tight for password guessing
+  // and account spam. Writes: everything that changes stored data.
+  const loginLimit = limiter(15 * 60 * 1000, 30);
+  const registerLimit = limiter(60 * 60 * 1000, 10);
+  const writeLimit = limiter(60 * 1000, 60);
   // Auth bodies are tiny; game archive payloads (full turn logs) are large, so
   // parse per-route rather than globally.
   const jsonSmall = express.json({ limit: "16kb" });
@@ -224,6 +297,18 @@ async function main() {
   const jsonMaps = express.json({ limit: "1mb" });
 
   const r = express.Router();
+  // Writes (anything that changes stored data) share one per-IP limit. Auth has
+  // its own limits; game ingestion comes from the game server itself.
+  r.use((req, res, next) => {
+    if (
+      req.method === "GET" ||
+      req.method === "HEAD" ||
+      req.path.startsWith("/auth/") ||
+      req.path.startsWith("/game/")
+    )
+      return next();
+    return writeLimit(req, res, next);
+  });
 
   r.get("/.well-known/jwks.json", (_req, res) => {
     res.json({ keys: [signer.publicJwk] });
@@ -235,7 +320,7 @@ async function main() {
     res.json(cosmeticsRaw);
   });
 
-  r.post("/auth/register", jsonSmall, async (req, res) => {
+  r.post("/auth/register", registerLimit, jsonSmall, async (req, res) => {
     const { email, password } = req.body ?? {};
     if (typeof email !== "string" || typeof password !== "string") {
       return res.status(400).json({ error: "email_and_password_required" });
@@ -246,12 +331,12 @@ async function main() {
     ) {
       return res.status(400).json({ error: "invalid_email" });
     }
-    if (password.length < 6 || password.length > 200) {
+    if (password.length < MIN_PASSWORD_LENGTH || password.length > 200) {
       return res.status(400).json({ error: "invalid_password" });
     }
     let account: Account;
     try {
-      account = store.register(email, password);
+      account = await store.register(email, password);
     } catch {
       return res.status(409).json({ error: "email_taken" });
     }
@@ -260,7 +345,7 @@ async function main() {
     res.json({ jwt: await issueToken(account), expiresIn: JWT_TTL_SECONDS });
   });
 
-  r.post("/auth/login", jsonSmall, async (req, res) => {
+  r.post("/auth/login", loginLimit, jsonSmall, async (req, res) => {
     const { email, password } = req.body ?? {};
     if (typeof email !== "string" || typeof password !== "string") {
       return res.status(400).json({ error: "email_and_password_required" });
@@ -268,10 +353,15 @@ async function main() {
     if (email.length > MAX_EMAIL_LENGTH || password.length > 200) {
       return res.status(401).json({ error: "invalid_credentials" });
     }
-    const account = store.verifyLogin(email, password);
+    if (loginLocked(email)) {
+      return res.status(429).json({ error: "rate_limited" });
+    }
+    const account = await store.verifyLogin(email, password);
     if (!account) {
+      loginFailed(email);
       return res.status(401).json({ error: "invalid_credentials" });
     }
+    loginFails.delete(email.trim().toLowerCase());
     const session = store.createSession(account);
     setSessionCookie(res, session, isSecure(req));
     res.json({ jwt: await issueToken(account), expiresIn: JWT_TTL_SECONDS });
@@ -389,11 +479,17 @@ async function main() {
     fs.createReadStream(file).pipe(res);
   });
 
-  // Game-result ingestion from the game server's archive() call. Guarded by the
-  // shared API_KEY (no-op when unset). Body includes full turn logs -> large
-  // limit. GET is intentionally unsupported (we don't store replays here).
+  // Game-result ingestion from the game server's archive() call. Results feed
+  // stats, leaderboard and cosmetic unlocks, so outsiders must not post them:
+  // with API_KEY set the key is required, without it only calls from inside
+  // the container are accepted (nginx marks every outside request with
+  // X-Real-IP). Body includes full turn logs -> large limit. GET is
+  // intentionally unsupported (we don't store replays here).
   r.post("/game/:id", jsonLarge, (req, res) => {
-    if (API_KEY && req.headers["x-api-key"] !== API_KEY) {
+    const allowed = API_KEY
+      ? sameSecret(req.headers["x-api-key"], API_KEY)
+      : isInternalRequest(req);
+    if (!allowed) {
       return res.status(401).json({ error: "unauthorized" });
     }
     try {
@@ -526,7 +622,18 @@ async function main() {
     const role = clanStore.memberRole(clan, account.publicId);
     if (role !== "leader" && role !== "officer")
       return res.status(403).json({ error: "forbidden" });
-    clanStore.update(clan, req.body ?? {});
+    const body = req.body ?? {};
+    // Only real Discord invites: the link is rendered as <a href> for everyone
+    if (
+      body.discordUrl !== undefined &&
+      normalizeDiscordUrl(body.discordUrl) === undefined
+    ) {
+      return res.status(400).json({
+        error: "invalid_discord_url",
+        message: "Only Discord invite links (discord.gg/...) are allowed",
+      });
+    }
+    clanStore.update(clan, body);
     res.json(clanStore.info(clan));
   });
 
@@ -628,15 +735,24 @@ async function main() {
       const clan = clanStore.findByTag(req.params.tag);
       if (!clan) return res.status(404).json({ error: "not_found" });
       const role = clanStore.memberRole(clan, account.publicId);
-      // kick allowed for leader+officer; the rest are leader-only.
-      const allowed =
-        kind === "kick"
-          ? role === "leader" || role === "officer"
-          : role === "leader";
-      if (!allowed) return res.status(403).json({ error: "forbidden" });
+      // kick: leader any non-leader, officer only plain members; promote,
+      // demote, transfer: leader only. Nobody can kick or demote the leader.
+      if (role !== "leader" && role !== "officer")
+        return res.status(403).json({ error: "forbidden" });
       const target = (req.body ?? {}).targetPublicId;
       if (typeof target !== "string")
         return res.status(400).json({ error: "invalid_target" });
+      const targetRole = clanStore.memberRole(clan, target);
+      if (!targetRole) return res.status(404).json({ error: "not_a_member" });
+      if (
+        !memberActionAllowed(
+          kind,
+          role,
+          targetRole,
+          target === account.publicId,
+        )
+      )
+        return res.status(403).json({ error: "forbidden" });
       if (kind === "kick") clanStore.kick(clan, target);
       else if (kind === "promote") clanStore.setRole(clan, target, "officer");
       else if (kind === "demote") clanStore.setRole(clan, target, "member");
