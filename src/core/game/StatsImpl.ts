@@ -116,6 +116,10 @@ export class StatsImpl implements Stats {
     value: BigIntLike,
   ): void {
     const type = unitTypeToBombUnit[nukeType];
+    // A unit with no stat key (the electric bomb, say — callers cast to get
+    // here) would be recorded under the key "undefined". The server rejects
+    // that in the winner message and kicks every client at game end.
+    if (type === undefined) return;
     const p = this._makePlayerStats(player);
     if (p === undefined) return;
     p.bombs ??= { [type]: [0n] };
@@ -139,6 +143,7 @@ export class StatsImpl implements Stats {
     value: BigIntLike,
   ) {
     const type = unitTypeToOtherUnit[otherUnitType];
+    if (type === undefined) return;
     const p = this._makePlayerStats(player);
     if (p === undefined) return;
     p.units ??= { [type]: [0n] };

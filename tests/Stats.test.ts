@@ -7,6 +7,7 @@ import {
 } from "../src/core/game/Game";
 import { Stats } from "../src/core/game/Stats";
 import { StatsImpl } from "../src/core/game/StatsImpl";
+import { PlayerStatsSchema } from "../src/core/StatsSchemas";
 import { replacer } from "../src/core/Util";
 import { setup } from "./util/Setup";
 
@@ -151,6 +152,16 @@ describe("Stats", () => {
     expect(stats.stats()).toStrictEqual({
       client1: { bombs: { mirvw: [0n, 0n, 1n] } },
     });
+  });
+
+  test("bombIntercept ignores bombs without a stat key", () => {
+    // A SAM shooting down an electric bomb reports it here via a cast.
+    stats.bombIntercept(player1, UnitType.ElectricBomb as never, 1);
+    stats.unitBuild(player1, UnitType.OilStorage as never);
+    expect(stats.stats()).toStrictEqual({});
+    stats.bombIntercept(player1, UnitType.AtomBomb, 1);
+    const wire = JSON.parse(JSON.stringify(stats.stats(), replacer));
+    expect(PlayerStatsSchema.safeParse(wire.client1).success).toBe(true);
   });
 
   test("goldWar", () => {
