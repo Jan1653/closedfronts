@@ -477,7 +477,8 @@ export class Transport {
       }
       while (this.buffer.length > 0) {
         console.log("sending dropped message");
-        const msg = this.buffer.pop();
+        // Oldest first: pop() sent the buffered messages in reverse order.
+        const msg = this.buffer.shift();
         if (msg === undefined) {
           console.warn("msg is undefined");
           continue;

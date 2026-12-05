@@ -770,6 +770,9 @@ export class GameServer {
 
     // Close old WebSocket to prevent resource leaks
     if (client.ws !== ws) {
+      // Forget the old socket too: closed sockets piled up in this set for
+      // the whole match. (Upstream c089c232a.)
+      this.websockets.delete(client.ws);
       client.ws.removeAllListeners();
       client.ws.close();
     }
@@ -961,6 +964,7 @@ export class GameServer {
   }
 
   private handleClientDisconnect(client: Client) {
+    this.websockets.delete(client.ws);
     this.activeClients = this.activeClients.filter(
       (c) => c.clientID !== client.clientID,
     );
@@ -1513,7 +1517,11 @@ export class GameServer {
     ) {
       return GamePhase.Lobby;
     }
-    const warmupOver = now > this.startsAt! + 30 * 1000;
+    // startsAt can be undefined (a lobby that filled up, or one whose timer
+    // was cleared): "now > NaN" is never true, so an empty game was never
+    // reaped and kept running turns. (Upstream ebcbeb5a1.)
+    const warmupOver =
+      now > (this.startsAt ?? this._startTime ?? this.createdAt) + 30 * 1000;
     if (noActive && warmupOver && noRecentPings) {
       return GamePhase.Finished;
     }

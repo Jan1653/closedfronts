@@ -6,6 +6,7 @@ import {
   GameType,
   RankedType,
 } from "../../core/game/Game";
+import { preserveUnreadable } from "./preserve";
 import type { AccountStore } from "./store";
 
 // Aggregates finished-game results (fed by the game server's archive() POST to
@@ -106,9 +107,12 @@ export class GamesStore {
           processed: parsed.processed,
           players: parsed.players,
         };
+      } else {
+        preserveUnreadable(this.filePath);
       }
-    } catch {
-      // First run / unreadable — start empty.
+    } catch (err) {
+      // First run: start empty. Anything else is set aside first.
+      preserveUnreadable(this.filePath, err);
     }
   }
 

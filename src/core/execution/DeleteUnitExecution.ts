@@ -34,6 +34,11 @@ export class DeleteUnitExecution implements Execution {
       this.active = false;
       return;
     }
+    // Already being deleted: a second order would only burn the cooldown.
+    if (unit.isMarkedForDeletion()) {
+      this.active = false;
+      return;
+    }
     this.unit = unit;
 
     const tileOwner = mg.owner(unit.tile());
@@ -72,6 +77,12 @@ export class DeleteUnitExecution implements Execution {
       return;
     }
     if (!this.unit.isActive()) {
+      this.active = false;
+      return;
+    }
+    // Captured during the delay: it is no longer ours to delete, and it must
+    // not vanish under its new owner. (Upstream d6d2a525e.)
+    if (this.unit.owner() !== this.player) {
       this.active = false;
       return;
     }

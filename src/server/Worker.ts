@@ -16,7 +16,7 @@ import {
   PartialGameRecordSchema,
   ServerErrorMessage,
 } from "../core/Schemas";
-import { generateID, replacer } from "../core/Util";
+import { generateID } from "../core/Util";
 import { CreateGameInputSchema } from "../core/WorkerSchemas";
 import { registerAdminBotRoutes } from "./AdminBotRoutes";
 import { archive, finalizeGameRecord } from "./Archive";
@@ -396,9 +396,8 @@ export async function startWorker() {
           // Ignore ping
           return;
         } else if (clientMsg.type !== "join" && clientMsg.type !== "rejoin") {
-          log.warn(
-            `Invalid message before join: ${JSON.stringify(clientMsg, replacer)}`,
-          );
+          // Type only: the body can carry things that do not belong in a log.
+          log.warn(`Invalid message before join: ${clientMsg.type}`);
           return;
         }
 
@@ -408,6 +407,8 @@ export async function startWorker() {
           log.warn(
             `Worker mismatch: Game ${clientMsg.gameID} should be on worker ${expectedWorkerId}, but this is worker ${workerId}`,
           );
+          // Close instead of leaving the socket open: the client just hung.
+          ws.close(1008, "Wrong worker");
           return;
         }
 

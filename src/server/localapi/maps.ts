@@ -1,6 +1,7 @@
 import { randomUUID } from "crypto";
 import fs from "fs";
 import path from "path";
+import { preserveUnreadable } from "./preserve";
 
 // File-backed store for published community maps (hand-drawn in the editor).
 // Mirrors the clan/account stores: in-memory state + write-through JSON. Each
@@ -68,9 +69,12 @@ export class MapsStore {
       ) as StoreData;
       if (parsed && Array.isArray(parsed.maps)) {
         this.data = { version: 1, maps: parsed.maps };
+      } else {
+        preserveUnreadable(this.filePath);
       }
-    } catch {
-      // No file yet / unreadable — start empty.
+    } catch (err) {
+      // No file yet: start empty. Anything else is set aside first.
+      preserveUnreadable(this.filePath, err);
     }
   }
 

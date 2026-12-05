@@ -9,6 +9,7 @@ import {
 } from "jose";
 import path from "path";
 import { uuidToBase64url } from "../../core/Base64";
+import { preserveUnreadable } from "./preserve";
 
 // EdDSA (Ed25519) signing key for the localapi. The private JWK is persisted
 // to disk so restarts/deploys don't invalidate everyone's tokens; the public
@@ -33,8 +34,11 @@ async function loadOrCreatePrivateJwk(keyPath: string): Promise<JWK> {
     const raw = fs.readFileSync(keyPath, "utf-8");
     const jwk = JSON.parse(raw) as JWK;
     if (jwk.d && jwk.x && jwk.crv === "Ed25519") return jwk;
-  } catch {
-    // Missing/invalid — generate a fresh keypair below.
+    preserveUnreadable(keyPath);
+  } catch (err) {
+    // Missing: generate a fresh keypair below. An invalid one is set aside
+    // first — replacing it signs everyone out.
+    preserveUnreadable(keyPath, err);
   }
   const { privateKey } = await generateKeyPair(ALG, {
     crv: "Ed25519",

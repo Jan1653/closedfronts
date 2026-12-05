@@ -8,6 +8,7 @@ import {
 } from "crypto";
 import fs from "fs";
 import path from "path";
+import { preserveUnreadable } from "./preserve";
 
 // Minimal file-backed account store for the self-hosted localapi. Single
 // process (one supervisord program), so in-memory state + write-through to a
@@ -65,9 +66,7 @@ export async function hashPassword(password: string): Promise<string> {
   return `scrypt$${N}$${r}$${p}$${salt.toString("hex")}$${key.toString("hex")}`;
 }
 
-function parseHash(
-  stored: string,
-): {
+function parseHash(stored: string): {
   params: { N: number; r: number; p: number };
   salt: Buffer;
   key: Buffer;
@@ -155,9 +154,13 @@ export class AccountStore {
       const parsed = JSON.parse(raw) as StoreData;
       if (parsed && Array.isArray(parsed.accounts)) {
         this.data = { version: 1, accounts: parsed.accounts };
+      } else {
+        preserveUnreadable(this.filePath);
       }
-    } catch {
-      // No file yet (first run) or unreadable — start empty and create on save.
+    } catch (err) {
+      // No file yet (first run): start empty and create on save. Anything
+      // else is set aside first, so a save cannot wipe it.
+      preserveUnreadable(this.filePath, err);
       return;
     }
     // Older stores kept raw session tokens: hash them in place. Existing

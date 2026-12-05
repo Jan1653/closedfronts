@@ -1,5 +1,6 @@
 import fs from "fs";
 import path from "path";
+import { preserveUnreadable } from "./preserve";
 
 // Minimal file-backed clan store for the self-hosted localapi. Mirrors the
 // account store: in-memory state + write-through to a JSON file. Enough for a
@@ -110,9 +111,12 @@ export class ClansStore {
       ) as StoreData;
       if (parsed && Array.isArray(parsed.clans)) {
         this.data = { version: 1, clans: parsed.clans };
+      } else {
+        preserveUnreadable(this.filePath);
       }
-    } catch {
-      // No file yet / unreadable — start empty.
+    } catch (err) {
+      // No file yet: start empty. Anything else is set aside first.
+      preserveUnreadable(this.filePath, err);
       return;
     }
     // Links saved before the invite check: keep real invites, drop the rest.
