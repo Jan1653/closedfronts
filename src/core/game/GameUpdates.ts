@@ -296,6 +296,11 @@ export interface PlayerUpdate {
   gold?: Gold;
   troops?: number;
   oil?: number;
+  // Gold per minute, and the budget (target / built-up levels) packed by
+  // packBudget.
+  gdp?: number;
+  budget?: number;
+  budgetLevels?: number;
   allies?: number[];
   embargoes?: Set<PlayerID>;
   isTraitor?: boolean;

@@ -283,7 +283,9 @@ describe("RailNetworkImpl", () => {
 
       stationManager.findStation.mockReturnValue(null);
 
-      game.nearbyUnits.mockReturnValue([{ unit: { id: 1 }, distSquared: 400 }]);
+      game.nearbyUnits.mockReturnValue([
+        { unit: { id: 1, type: () => UnitType.City }, distSquared: 400 },
+      ]);
 
       const result = network.computeGhostRailPaths(UnitType.City, tile);
       expect(result).toEqual([]);
@@ -386,7 +388,11 @@ describe("RailNetworkImpl", () => {
       game.hasUnitNearby.mockReturnValue(false);
       stationManager.findStation.mockReturnValue(null);
 
-      const cityUnit = { id: 1, tile: vi.fn(() => 100) };
+      const cityUnit = {
+        id: 1,
+        tile: vi.fn(() => 100),
+        type: () => UnitType.City,
+      };
       game.nearbyUnits.mockReturnValue([{ unit: cityUnit, distSquared: 400 }]);
 
       const mockPath = [42, 50, 60, 100];

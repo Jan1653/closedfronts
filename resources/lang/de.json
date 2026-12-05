@@ -1253,6 +1253,23 @@
       "stop_trading_all": "Bitte hört auf, mit allen zu handeln!"
     }
   },
+  "budget_panel": {
+    "built_up": "ausgebaut: {level}%",
+    "close": "Schließen",
+    "cost": "Kostet dich",
+    "gdp": "BIP (Einkommen)",
+    "housing": "Wohnen",
+    "housing_effect": "+{max}% max. Truppen, +{growth}% Wachstum",
+    "intro": "Lege fest, welcher Anteil deines Einkommens investiert wird, statt in die Staatskasse zu fließen. Die Kosten sind dieser Anteil deines BIP.",
+    "military": "Militär",
+    "military_effect": "+{speed}% Angriffstempo",
+    "per_minute": "{gold} / Min",
+    "ramp_hint": "Investitionen bauen sich langsam auf – ein Punkt alle zwei Sekunden – und verfallen wieder, wenn die Staatskasse nicht zahlen kann.",
+    "title": "Staatshaushalt",
+    "trade": "Handel",
+    "trade_effect": "+{gold}% Gold durch Handelsschiffe und Züge",
+    "treasury": "In die Staatskasse"
+  },
   "build_menu": {
     "blocked": {
       "disabled": "In dieser Runde deaktiviert",
@@ -1451,6 +1468,8 @@
     "army_limit_warning": "Du bist nahe deinem Truppenlimit! Erwäge, Truppen an Teamkollegen zu senden.",
     "attack_ratio": "Angriffsverhältnis",
     "gold": "Gold",
+    "gdp": "BIP",
+    "gdp_hint": "Dein Einkommen pro Minute – klicken, um den Staatshaushalt einzustellen",
     "low_troops_warning": "Du hast sehr wenige Truppen – behalte immer etwas Truppen zur Verteidigung.",
     "oil": "Öl",
     "oil_empty": "Kein Öl",

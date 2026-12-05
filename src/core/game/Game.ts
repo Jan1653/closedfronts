@@ -3,6 +3,7 @@ import { AbstractGraph } from "../pathfinding/algorithms/AbstractGraph";
 import { PathFinder } from "../pathfinding/types";
 import { AllPlayersStats, ClientID } from "../Schemas";
 import { formatPlayerDisplayName } from "../Util";
+import { Budget } from "./Budget";
 import { GameMap, TileRef } from "./GameMap";
 import {
   GameUpdate,
@@ -829,6 +830,14 @@ export interface Player {
   removeGold(toRemove: Gold): Gold;
   oil(): number;
   updateOil(): void;
+  // Gold earned per minute, re-measured every few seconds.
+  gdp(): number;
+  // The budget the player asked for, and how far each area has been built up.
+  budget(): Budget;
+  budgetLevels(): Budget;
+  setBudget(budget: Budget): void;
+  // Charges the budget and moves the levels; once per tick.
+  tickBudget(): void;
   // Deduct a discrete amount of oil (clamped at 0) — e.g. the fuel a launched
   // ship or a train passing a station burns.
   useOil(amount: number): void;

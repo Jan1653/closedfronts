@@ -224,7 +224,11 @@ export class RailNetworkImpl implements RailNetwork {
   }
 
   overlappingRailroads(unitType: UnitType, tile: TileRef): TileRef[] {
-    if (![UnitType.City, UnitType.Port, UnitType.Factory].includes(unitType)) {
+    if (
+      ![UnitType.City, UnitType.Port, UnitType.Factory, UnitType.Mine].includes(
+        unitType,
+      )
+    ) {
       return [];
     }
     const tiles = new Set<TileRef>();
@@ -241,7 +245,11 @@ export class RailNetworkImpl implements RailNetwork {
   }
 
   computeGhostRailPaths(unitType: UnitType, tile: TileRef): TileRef[][] {
-    if (![UnitType.City, UnitType.Port, UnitType.Factory].includes(unitType)) {
+    const buildingMine = unitType === UnitType.Mine;
+    if (
+      !buildingMine &&
+      ![UnitType.City, UnitType.Port, UnitType.Factory].includes(unitType)
+    ) {
       return [];
     }
 
@@ -260,6 +268,7 @@ export class RailNetworkImpl implements RailNetwork {
     const buildingFactory = unitType === UnitType.Factory;
     if (
       !buildingFactory &&
+      !buildingMine &&
       !this.game.hasUnitNearby(tile, maxRange, UnitType.Factory)
     ) {
       return [];
@@ -269,6 +278,7 @@ export class RailNetworkImpl implements RailNetwork {
       UnitType.City,
       UnitType.Factory,
       UnitType.Port,
+      UnitType.Mine,
     ]);
     neighbors.sort((a, b) => a.distSquared - b.distSquared);
 
@@ -277,7 +287,11 @@ export class RailNetworkImpl implements RailNetwork {
     for (const neighbor of neighbors) {
       // Limit to the closest 5 stations to avoid running too many pathfinding calls.
       if (paths.length >= 5) break;
-      if (neighbor.distSquared <= minRangeSquared) continue;
+      const mineLink = buildingMine || neighbor.unit.type() === UnitType.Mine;
+      // A mine only ever links to a station of another kind in the preview:
+      // mine-to-mine rails carry nothing.
+      if (buildingMine && neighbor.unit.type() === UnitType.Mine) continue;
+      if (!mineLink && neighbor.distSquared <= minRangeSquared) continue;
 
       const neighborStation = this._stationManager.findStation(neighbor.unit);
 
@@ -318,7 +332,10 @@ export class RailNetworkImpl implements RailNetwork {
     const neighbors = this.game.nearbyUnits(
       station.tile(),
       this.game.config().trainStationMaxRange(),
-      [UnitType.City, UnitType.Factory, UnitType.Port],
+      // Mines are stations too. Leaving them out meant a mine built BEFORE the
+      // rest of the network was never linked by the stations that came later,
+      // and its pile grew forever with no train to fetch it.
+      [UnitType.City, UnitType.Factory, UnitType.Port, UnitType.Mine],
     );
 
     const editedClusters = new Set<Cluster>();
@@ -340,9 +357,15 @@ export class RailNetworkImpl implements RailNetwork {
       const connectionAvailable =
         distanceToStation > this.maxConnectionDistance ||
         distanceToStation === -1;
+      // A mine sits where the seam is, not where spacing is convenient, so
+      // the minimum station distance does not apply to a link with a mine.
+      const mineLink =
+        station.unit.type() === UnitType.Mine ||
+        neighbor.unit.type() === UnitType.Mine;
       if (
         connectionAvailable &&
-        neighbor.distSquared > this.game.config().trainStationMinRange() ** 2
+        (mineLink ||
+          neighbor.distSquared > this.game.config().trainStationMinRange() ** 2)
       ) {
         if (this.connect(station, neighborStation)) {
           neighborCluster.addStation(station);

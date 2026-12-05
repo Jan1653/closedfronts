@@ -54,6 +54,7 @@ export type Intent =
   | MoveWarshipIntent
   | MarkDisconnectedIntent
   | EmbargoAllIntent
+  | SetBudgetIntent
   | UpgradeStructureIntent
   | DeleteUnitIntent
   | KickPlayerIntent
@@ -67,6 +68,7 @@ export type CancelAttackIntent = z.infer<typeof CancelAttackIntentSchema>;
 export type SpawnIntent = z.infer<typeof SpawnIntentSchema>;
 export type BoatAttackIntent = z.infer<typeof BoatAttackIntentSchema>;
 export type EmbargoAllIntent = z.infer<typeof EmbargoAllIntentSchema>;
+export type SetBudgetIntent = z.infer<typeof SetBudgetIntentSchema>;
 export type CancelBoatIntent = z.infer<typeof CancelBoatIntentSchema>;
 export type AllianceRequestIntent = z.infer<typeof AllianceRequestIntentSchema>;
 export type AllianceRejectIntent = z.infer<typeof AllianceRejectIntentSchema>;
@@ -582,6 +584,15 @@ export const EmbargoIntentSchema = z.object({
   action: z.union([z.literal("start"), z.literal("stop")]),
 });
 
+// Share of income (percent) invested per area; see core/game/Budget.ts.
+const BudgetShareSchema = z.number().int().min(0).max(30);
+export const SetBudgetIntentSchema = z.object({
+  type: z.literal("set_budget"),
+  housing: BudgetShareSchema,
+  military: BudgetShareSchema,
+  trade: BudgetShareSchema,
+});
+
 export const EmbargoAllIntentSchema = z.object({
   type: z.literal("embargo_all"),
   action: z.union([z.literal("start"), z.literal("stop")]),
@@ -722,6 +733,7 @@ export const IntentSchema = z.discriminatedUnion("type", [
   UpgradeStructureIntentSchema,
   EmbargoIntentSchema,
   EmbargoAllIntentSchema,
+  SetBudgetIntentSchema,
   MoveWarshipIntentSchema,
   QuickChatIntentSchema,
   AllianceExtensionIntentSchema,

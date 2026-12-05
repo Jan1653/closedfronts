@@ -132,6 +132,29 @@ const UNDER_ATTACK_THREAT_RATIO = 0.35;
  */
 const OIL_TILES_PER_PUMP = 45000;
 
+/**
+ * Ticks a nation waits between two emergency oil purchases. Without it the
+ * low-oil branch fired on every structure pass (three per attack interval) and
+ * poured the whole treasury into pumps before a single city went up.
+ */
+const OIL_EMERGENCY_COOLDOWN_TICKS = 300;
+
+/**
+ * Most pump LEVELS a nation buys in an emergency: a small base plus one per
+ * this many owned tiles. Oil is a means, not the nation's whole economy.
+ */
+const OIL_EMERGENCY_BASE_LEVELS = 3;
+const OIL_EMERGENCY_TILES_PER_LEVEL = 10000;
+
+/** A nation only adds storage once its tank is at least this full (percent). */
+const OIL_STORAGE_MIN_FILL_PERCENT = 80;
+
+/** Mines a nation runs per factory, and overall. */
+const MINES_PER_FACTORY = 2;
+const MINE_CAP = 4;
+/** Territory tiles sampled when hunting for a seam to mine. */
+const MINE_SAMPLE = 80;
+
 /** How many territory tiles to sample when hunting for an oil deposit to build on. */
 const OIL_DEPOSIT_SAMPLE = 80;
 
@@ -257,6 +280,11 @@ export class NationStructureBehavior {
       return true;
     }
 
+    // A mine gives the nation's factories something to haul.
+    if (this.tryBuildMine()) {
+      return true;
+    }
+
     // An emergency station shields the oil field from heatwaves and repairs
     // whatever a flood or landslide knocked out. Its radius is enormous, so one
     // or two cover a whole nation.
@@ -371,6 +399,49 @@ export class NationStructureBehavior {
    * nation with no oil grinds to a crawl. Does nothing if the nation owns no
    * deposit tile within the sampled territory.
    */
+  private lastOilEmergencyTick = -OIL_EMERGENCY_COOLDOWN_TICKS;
+
+  private hasPumpUnderConstruction(): boolean {
+    for (const p of this.player.units(UnitType.OilPump)) {
+      if (p.isUnderConstruction()) return true;
+    }
+    return false;
+  }
+
+  /**
+   * Builds a mine once the nation has a factory. Under the resource economy a
+   * train with no freight earns nothing, so a nation that never mined (they
+   * never did) ran factories that paid zero.
+   */
+  private tryBuildMine(): boolean {
+    const config = this.game.config();
+    if (config.isUnitDisabled(UnitType.Mine)) return false;
+    if (this.placementsCount === 0) return false;
+    const factories = this.player.unitsOwned(UnitType.Factory);
+    if (factories === 0) return false;
+    const target = Math.min(MINE_CAP, factories * MINES_PER_FACTORY);
+    if (this.player.unitsOwned(UnitType.Mine) >= target) return false;
+    if (this.player.gold() < this.cost(UnitType.Mine)) return false;
+    // One attempt in ten: sampling and canBuild are not free, and a nation
+    // without a seam in its territory would otherwise retry every pass.
+    if (!this.random.chance(10)) return false;
+
+    const tiles = randTerritoryTileArray(
+      this.random,
+      this.game,
+      this.player,
+      MINE_SAMPLE,
+    );
+    for (const t of tiles) {
+      if (!this.player.canBuild(UnitType.Mine, t)) continue;
+      this.game.addExecution(
+        new ConstructionExecution(this.player, UnitType.Mine, t),
+      );
+      return true;
+    }
+    return false;
+  }
+
   private tryBuildOilPump(): boolean {
     const config = this.game.config();
     if (config.isUnitDisabled(UnitType.OilPump)) return false;
@@ -385,15 +456,35 @@ export class NationStructureBehavior {
     // a small territory or no pumps yet); otherwise stack an existing pump so it
     // produces more. Harder difficulties trigger this earlier.
     const { difficulty } = config.gameConfig();
+    // Measured against the BASE tank, not the current one: every storage the
+    // nation built raised the "low" mark with it, so a well-stocked nation
+    // counted as starving and kept buying pumps.
     const lowOilAt =
-      config.maxOil(this.player) * OIL_LOW_FRACTION_BY_DIFFICULTY[difficulty];
-    if (canAfford && this.player.oil() < lowOilAt) {
-      if (this.buildPumpOnOwnedDeposit()) return true;
+      config.baseMaxOil() * OIL_LOW_FRACTION_BY_DIFFICULTY[difficulty] * 4;
+    const pumpLevels = this.player.unitsOwned(UnitType.OilPump);
+    const emergencyCap =
+      OIL_EMERGENCY_BASE_LEVELS +
+      Math.floor(this.player.numTilesOwned() / OIL_EMERGENCY_TILES_PER_LEVEL);
+    const ticks = this.game.ticks();
+    if (
+      canAfford &&
+      this.player.oil() < lowOilAt &&
+      pumpLevels < emergencyCap &&
+      ticks - this.lastOilEmergencyTick >= OIL_EMERGENCY_COOLDOWN_TICKS &&
+      !this.hasPumpUnderConstruction()
+    ) {
+      // Stack an existing pump first: the extra level pumps at once, while a
+      // new pump produces nothing until it is built.
       const pump = this.lowestLevelUpgradablePump();
       if (pump !== null) {
+        this.lastOilEmergencyTick = ticks;
         this.game.addExecution(
           new UpgradeStructureExecution(this.player, pump.id()),
         );
+        return true;
+      }
+      if (this.buildPumpOnOwnedDeposit()) {
+        this.lastOilEmergencyTick = ticks;
         return true;
       }
     }
@@ -553,6 +644,14 @@ export class NationStructureBehavior {
     if (pumps === 0) return false; // useless without pumps
     const target = Math.min(3, Math.floor(pumps / 2));
     if (this.player.unitsOwned(UnitType.OilStorage) >= target) return false;
+    // More tank is only worth buying when the current one is nearly full —
+    // otherwise the nation paid for capacity it never used.
+    if (
+      this.player.oil() * 100 <
+      config.maxOil(this.player) * OIL_STORAGE_MIN_FILL_PERCENT
+    ) {
+      return false;
+    }
     if (this.player.gold() < this.cost(UnitType.OilStorage)) return false;
 
     const tiles = randTerritoryTileArray(

@@ -47,6 +47,16 @@ export class MineExecution implements Execution {
     const dug = this.mg.extractResourceAt(tile, perTick);
     if (dug > 0) {
       this.mine.addFreight(seam.type, dug);
+      // Sell a slice at the pithead, so a mine pays even before (or without)
+      // a rail link. Integer maths: the sim must stay deterministic.
+      const config = this.mg.config();
+      const gold = Math.floor(
+        (dug *
+          config.freightGoldPerUnit(seam.type) *
+          config.mineLocalSalePercent()) /
+          100,
+      );
+      if (gold > 0) this.mine.owner().addGold(BigInt(gold));
     }
   }
 

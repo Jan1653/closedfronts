@@ -10,6 +10,16 @@ import {
 } from "../Util";
 import { AttackImpl } from "./AttackImpl";
 import {
+  Budget,
+  BUDGET_AREAS,
+  BUDGET_RAMP_TICKS,
+  budgetTotal,
+  clampBudget,
+  GDP_WINDOW_TICKS,
+  packBudget,
+  ZERO_BUDGET,
+} from "./Budget";
+import {
   Alliance,
   AllianceInfo,
   AllianceRequest,
@@ -115,6 +125,13 @@ export class PlayerImpl implements Player {
   private _gold: bigint;
   private _troops: bigint;
   private _oil: number = 0;
+  // Oil that came with newly built oil storage and has not fitted in the tank
+  // yet (the tank only grows once construction finishes).
+  private _oilStorageFill: number = 0;
+  private _budget: Budget = { ...ZERO_BUDGET };
+  private _budgetLevels: Budget = { ...ZERO_BUDGET };
+  private _gdp: number = 0;
+  private _goldEarnedWindow: Gold = 0n;
   // Tiles conquered since the last updateOil, split by what they were taken
   // from (wilderness vs another player) because the two are billed at
   // different oil rates. Incremented by GameImpl.conquer(), hence public.
@@ -377,6 +394,9 @@ export class PlayerImpl implements Player {
       gold: this._gold,
       troops: this.troops(),
       oil: this._oil,
+      gdp: this._gdp,
+      budget: packBudget(this._budget),
+      budgetLevels: packBudget(this._budgetLevels),
       allies: allies,
       embargoes: embargoes,
       isTraitor: this.isTraitor(),
@@ -1316,8 +1336,64 @@ export class PlayerImpl implements Player {
     this._nukeStockpile.set(type, this.nukeStockpile(type) + 1);
   }
 
+  gdp(): number {
+    return this._gdp;
+  }
+
+  budget(): Budget {
+    return this._budget;
+  }
+
+  budgetLevels(): Budget {
+    return this._budgetLevels;
+  }
+
+  setBudget(budget: Budget): void {
+    this._budget = clampBudget(budget);
+  }
+
+  tickBudget(): void {
+    if (!this.mg.config().budgetEconomy()) return;
+    const ticks = this.mg.ticks();
+    if (ticks % GDP_WINDOW_TICKS === 0) {
+      const perMinute = Math.floor(
+        (Number(this._goldEarnedWindow) * 600) / GDP_WINDOW_TICKS,
+      );
+      // Average with the last reading: one fat trade ship should not make the
+      // figure (and the budget bill) jump about.
+      this._gdp =
+        this._gdp === 0 ? perMinute : Math.floor((this._gdp + perMinute) / 2);
+      this._goldEarnedWindow = 0n;
+    }
+
+    // The bill: the invested share of what the economy makes each tick. A
+    // treasury that cannot pay it lets the levels decay again.
+    const total = budgetTotal(this._budget);
+    let funded = true;
+    if (total > 0) {
+      const bill = BigInt(Math.floor((this._gdp * total) / 100 / 600));
+      if (bill > 0n) {
+        if (this._gold >= bill) {
+          this._gold -= bill;
+        } else {
+          funded = false;
+        }
+      }
+    }
+
+    if (ticks % BUDGET_RAMP_TICKS === 0) {
+      for (const area of BUDGET_AREAS) {
+        const target = funded ? this._budget[area] : 0;
+        const level = this._budgetLevels[area];
+        if (level < target) this._budgetLevels[area] = level + 1;
+        else if (level > target) this._budgetLevels[area] = level - 1;
+      }
+    }
+  }
+
   addGold(toAdd: Gold, tile?: TileRef): void {
     this._gold += toAdd;
+    if (toAdd > 0n) this._goldEarnedWindow += toAdd;
     if (tile) {
       this.mg.addUpdate({
         type: GameUpdateType.BonusEvent,
@@ -1380,9 +1456,16 @@ export class PlayerImpl implements Player {
 
     const cap = config.maxOil(this);
     let next = this._oil + production - consumption - expansion;
+    // A new oil storage is delivered full. Pour that in as far as the tank has
+    // room; the rest waits (it is never sold as overflow).
+    if (this._oilStorageFill > 0 && next < cap) {
+      const poured = Math.min(this._oilStorageFill, cap - Math.max(0, next));
+      this._oilStorageFill -= poured;
+      next = Math.max(0, next) + poured;
+    }
     if (next > cap) {
       // Tank full: the overflow auto-sells for a trickle of gold.
-      const gold = Math.floor((next - cap) / config.oilSellDivisor());
+      const gold = Math.floor((next - cap) / config.oilSellDivisor(this));
       if (gold > 0) this.addGold(BigInt(gold));
       next = cap;
     }
@@ -1465,6 +1548,7 @@ export class PlayerImpl implements Player {
     this._units.push(b);
     this.recordUnitConstructed(type);
     this.removeGold(cost);
+    if (type === UnitType.OilStorage) this.addOilStorageFill();
     this.removeTroops("troops" in params ? (params.troops ?? 0) : 0);
     this.mg.addUpdate(b.toUpdate());
     this.mg.addUnit(b);
@@ -1556,6 +1640,16 @@ export class PlayerImpl implements Player {
     this.removeGold(cost);
     unit.increaseLevel();
     this.recordUnitConstructed(unit.type());
+    if (unit.type() === UnitType.OilStorage) this.addOilStorageFill();
+  }
+
+  // An oil storage level you PAY for arrives full. An empty tank was worthless
+  // to exactly the players who needed one — those running a deficit, whose
+  // storage never filled. Now it is a strategic reserve you can buy.
+  private addOilStorageFill(): void {
+    const config = this.mg.config();
+    if (!config.oilEconomy()) return;
+    this._oilStorageFill += config.oilStorageBonus();
   }
 
   public buildableUnits(
@@ -1582,7 +1676,15 @@ export class PlayerImpl implements Player {
       let canUpgrade: number | false = false;
       let canBuild: TileRef | false = false;
 
-      if (tile !== null && this.canBuildUnitType(u, cost) && !inSpawnPhase) {
+      // A warship is bought as a hull class, and the cheapest hull can cost
+      // less than this base price — so let canBuildUnitType price it itself
+      // (cheapest hull) instead of gating every hull on the base price.
+      const gateCost = u === UnitType.Warship ? null : cost;
+      if (
+        tile !== null &&
+        this.canBuildUnitType(u, gateCost) &&
+        !inSpawnPhase
+      ) {
         if (this.canUpgradeUnitType(u)) {
           const existingUnit = this.findExistingUnitToUpgrade(u, tile);
           if (

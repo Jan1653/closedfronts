@@ -74,6 +74,23 @@
     "title": "Account",
     "your_subscription": "Your Subscription"
   },
+  "budget_panel": {
+    "built_up": "built up: {level}%",
+    "close": "Close",
+    "cost": "Costs you",
+    "gdp": "GDP (income)",
+    "housing": "Housing",
+    "housing_effect": "+{max}% max troops, +{growth}% growth",
+    "intro": "Choose what share of your income is invested instead of going to the treasury. The cost is that share of your GDP.",
+    "military": "Military",
+    "military_effect": "+{speed}% attack speed",
+    "per_minute": "{gold} / min",
+    "ramp_hint": "Investments build up slowly — one point every two seconds — and decay again when the treasury cannot pay.",
+    "title": "State budget",
+    "trade": "Trade",
+    "trade_effect": "+{gold}% gold from trade ships and trains",
+    "treasury": "Into the treasury"
+  },
   "build_menu": {
     "blocked": {
       "disabled": "Turned off in this game",
@@ -432,6 +449,8 @@
   "control_panel": {
     "allied_afk_neighbor_info": "You can attack disconnected players even if you are allied with them.",
     "army_limit_warning": "You're near your army limit! Consider sending troops to teammates.",
+    "gdp": "GDP",
+    "gdp_hint": "Your income per minute — click to set the state budget",
     "low_troops_warning": "You are very low on troops - You should always keep some troops for defense.",
     "oil": "Oil",
     "oil_empty": "Out of oil",

@@ -22,7 +22,9 @@ import {
  * it can comfortably afford (see pickHullClass) instead of always building the
  * plain "normal" warship, which is what the ships overhaul left them doing.
  */
-const HULL_LADDER: readonly ShipClass[] = ["small", "normal", "large", "ultra"];
+// No "normal": players cannot buy that hull in the ships tab and the client has
+// no sprite for it, so nations were sailing the pre-overhaul warship model.
+const HULL_LADDER: readonly ShipClass[] = ["small", "large", "ultra"];
 
 /**
  * Hull class a nation is willing to reach for, per difficulty. Easy nations
@@ -30,7 +32,7 @@ const HULL_LADDER: readonly ShipClass[] = ["small", "normal", "large", "ultra"];
  */
 const MAX_HULL_BY_DIFFICULTY: Record<Difficulty, ShipClass> = {
   [Difficulty.Easy]: "small",
-  [Difficulty.Medium]: "normal",
+  [Difficulty.Medium]: "large",
   [Difficulty.Hard]: "large",
   [Difficulty.Impossible]: "ultra",
 };

@@ -78,6 +78,9 @@ export interface PlayerState {
   gold: number;
   troops: number;
   oil?: number;
+  gdp?: number;
+  budget?: number;
+  budgetLevels?: number;
   isTraitor: boolean;
   traitorRemainingTicks: number;
   inDoomsdayClock: boolean;

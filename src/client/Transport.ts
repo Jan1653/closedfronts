@@ -170,6 +170,14 @@ export class SendEmbargoIntentEvent implements GameEvent {
   ) {}
 }
 
+export class SendSetBudgetIntentEvent implements GameEvent {
+  constructor(
+    public readonly housing: number,
+    public readonly military: number,
+    public readonly trade: number,
+  ) {}
+}
+
 export class SendEmbargoAllIntentEvent implements GameEvent {
   constructor(public readonly action: "start" | "stop") {}
 }
@@ -322,6 +330,14 @@ export class Transport {
     );
     this.eventBus.on(SendEmbargoAllIntentEvent, (e) =>
       this.onSendEmbargoAllIntent(e),
+    );
+    this.eventBus.on(SendSetBudgetIntentEvent, (e) =>
+      this.sendIntent({
+        type: "set_budget",
+        housing: e.housing,
+        military: e.military,
+        trade: e.trade,
+      }),
     );
     this.eventBus.on(BuildUnitIntentEvent, (e) => this.onBuildUnitIntent(e));
 

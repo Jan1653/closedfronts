@@ -1,3 +1,4 @@
+import { Budget } from "../game/Budget";
 import {
   Difficulty,
   Execution,
@@ -23,6 +24,13 @@ import { NationStructureBehavior } from "./nation/NationStructureBehavior";
 import { NationWarshipBehavior } from "./nation/NationWarshipBehavior";
 import { SpawnExecution } from "./SpawnExecution";
 import { AiAttackBehavior } from "./utils/AiAttackBehavior";
+
+const NATION_BUDGET_BY_DIFFICULTY: Record<Difficulty, Budget> = {
+  [Difficulty.Easy]: { housing: 0, military: 0, trade: 0 },
+  [Difficulty.Medium]: { housing: 5, military: 0, trade: 0 },
+  [Difficulty.Hard]: { housing: 10, military: 5, trade: 5 },
+  [Difficulty.Impossible]: { housing: 10, military: 10, trade: 10 },
+};
 
 export class NationExecution implements Execution {
   private active = true;
@@ -68,6 +76,11 @@ export class NationExecution implements Execution {
       this.player = this.mg.addPlayer(this.nation.playerInfo);
     } else {
       this.player = this.mg.player(this.nation.playerInfo.id);
+    }
+    // Nations run a fixed state budget by difficulty; Easy ones invest nothing.
+    if (this.mg.config().budgetEconomy()) {
+      const { difficulty } = this.mg.config().gameConfig();
+      this.player.setBudget(NATION_BUDGET_BY_DIFFICULTY[difficulty]);
     }
   }
 

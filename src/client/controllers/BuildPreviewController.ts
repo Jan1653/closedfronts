@@ -14,6 +14,7 @@ import {
 } from "../../core/execution/Util";
 import {
   BuildableUnit,
+  Gold,
   PlayerBuildableUnitType,
   UnitType,
 } from "../../core/game/Game";
@@ -37,7 +38,7 @@ import {
   SendUpgradeStructureIntentEvent,
 } from "../Transport";
 import { UIState } from "../UIState";
-import { GameView } from "../view";
+import { GameView, PlayerView } from "../view";
 
 /** True for nuke types (AtomBomb, HydrogenBomb, ElectricBomb): ghost is preserved after placement so user can place multiple or keep selection (Enter/key confirm). */
 export function shouldPreserveGhostAfterBuild(unitType: UnitType): boolean {
@@ -608,14 +609,18 @@ export class BuildPreviewController implements Controller {
     // Reflect the Tab+wheel build quantity in the cursor: total cost scales
     // with how many copies a single click will place.
     const quantity = this.multiPlaceCount(u.type);
-    const cost = u.cost * BigInt(quantity);
+    const cost = this.ghostUnitCost(u, myPlayer) * BigInt(quantity);
     return {
       ghostType: u.type,
       tileX: this.game.x(tileRef),
       tileY: this.game.y(tileRef),
       radiusTileX,
       radiusTileY,
-      canBuild: u.canBuild !== false,
+      // A hull the player cannot pay for is refused by the sim without a word,
+      // so show it as unplaceable instead of letting the click vanish.
+      canBuild:
+        u.canBuild !== false &&
+        (u.type !== UnitType.Warship || myPlayer.gold() >= cost),
       canUpgrade: u.canUpgrade !== false,
       cost: Number(cost),
       quantity,
@@ -741,6 +746,17 @@ export class BuildPreviewController implements Controller {
     return tiles;
   }
 
+  // What one copy of the ghost costs. A warship is bought as a hull class with
+  // its own price (WarshipExecution charges warshipClassCost), which the
+  // buildable's cost — the base "normal" hull price — knows nothing about.
+  private ghostUnitCost(u: BuildableUnit, myPlayer: PlayerView): Gold {
+    const shipClass = this.uiState.ghostShipClass;
+    if (u.type === UnitType.Warship && shipClass && shipClass !== "normal") {
+      return this.game.config().warshipClassCost(shipClass, myPlayer);
+    }
+    return u.cost;
+  }
+
   private createStructure(e: MouseUpEvent) {
     if (!this.ghostUnit) return;
     if (
@@ -766,6 +782,16 @@ export class BuildPreviewController implements Controller {
       this.removeGhostStructure();
     } else if (this.ghostUnit.buildableUnit.canBuild) {
       const unitType = this.ghostUnit.buildableUnit.type;
+      // Too poor for the armed hull: the sim would drop the order silently.
+      // Keep the ghost (its label is red) rather than fire a dud.
+      const me = this.game.myPlayer();
+      if (
+        unitType === UnitType.Warship &&
+        me &&
+        me.gold() < this.ghostUnitCost(this.ghostUnit.buildableUnit, me)
+      ) {
+        return;
+      }
       const rocketDirectionUp =
         unitType === UnitType.AtomBomb || unitType === UnitType.HydrogenBomb
           ? this.uiState.rocketDirectionUp

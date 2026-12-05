@@ -1,6 +1,13 @@
 import { z } from "zod";
 import { PlayerView } from "../../client/view";
 import { AssetManifest } from "../AssetUrls";
+import {
+  BudgetArea,
+  HOUSING_GROWTH_PERMILLE,
+  HOUSING_MAX_TROOPS_PERMILLE,
+  MILITARY_SPEED_PERMILLE,
+  TRADE_GOLD_PERMILLE,
+} from "../game/Budget";
 import { DoomsdayClockSpeed } from "../game/DoomsdayClock";
 import {
   CLOSEDFRONTS_ONLY_UNITS,
@@ -370,6 +377,17 @@ export class Config {
     citiesVisited: number,
     player: Player | PlayerView,
   ): Gold {
+    return this.budgetTradeGold(
+      this.trainGoldBase(rel, citiesVisited, player),
+      player,
+    );
+  }
+
+  private trainGoldBase(
+    rel: "self" | "team" | "ally" | "other",
+    citiesVisited: number,
+    player: Player | PlayerView,
+  ): Gold {
     // No penalty for the first 10 cities.
     citiesVisited = Math.max(0, citiesVisited - 9);
     // Rail freight pays substantially better than it used to — a well-linked
@@ -403,6 +421,10 @@ export class Config {
   }
 
   tradeShipGold(dist: number, player: Player | PlayerView): Gold {
+    return this.budgetTradeGold(this.tradeShipGoldBase(dist, player), player);
+  }
+
+  private tradeShipGoldBase(dist: number, player: Player | PlayerView): Gold {
     // Sigmoid: concave start, sharp S-curve middle, linear end - heavily punishes trades under range debuff.
     // Trimmed down a notch: sea trade should support an economy, not be one.
     const debuff = this.tradeShipShortRangeDebuff();
@@ -992,7 +1014,7 @@ export class Config {
             largeDefenderSpeedDebuff *
             largeAttackerSpeedBonus *
             (defender.isTraitor() ? this.traitorSpeedDebuff() : 1)) /
-          attacker.oilSpeedFactor(),
+          (attacker.oilSpeedFactor() * this.budgetAttackSpeedFactor(attacker)),
       };
     } else {
       return {
@@ -1001,7 +1023,7 @@ export class Config {
         defenderTroopLoss: 0,
         tilesPerTickUsed:
           within((2000 * Math.max(10, speed)) / attackTroops, 5, 100) /
-          attacker.oilSpeedFactor(),
+          (attacker.oilSpeedFactor() * this.budgetAttackSpeedFactor(attacker)),
       };
     }
   }
@@ -1073,6 +1095,15 @@ export class Config {
   }
 
   maxTroops(player: Player | PlayerView): number {
+    const housing = this.budgetLevel(player, "housing");
+    const base = this.maxTroopsBase(player);
+    if (housing === 0) return base;
+    return Math.floor(
+      (base * (1000 + housing * HOUSING_MAX_TROOPS_PERMILLE)) / 1000,
+    );
+  }
+
+  private maxTroopsBase(player: Player | PlayerView): number {
     const maxTroops =
       player.type() === PlayerType.Human && this.hasInfiniteTroopsFor(player)
         ? 1_000_000_000
@@ -1473,6 +1504,35 @@ export class Config {
     return !this.isOpenFrontStyle();
   }
 
+  // ── State budget ─────────────────────────────────────────────────────────
+
+  // GDP and the budget sliders. A ClosedFronts feature: the original OpenFront
+  // ruleset plays without it.
+  budgetEconomy(): boolean {
+    return !this.isOpenFrontStyle();
+  }
+
+  // How far the player has built an area up (percentage points), 0 when the
+  // feature is off. Optional call: plenty of test doubles stand in for a
+  // player without knowing about budgets.
+  private budgetLevel(player: Player | PlayerView, area: BudgetArea): number {
+    if (!this.budgetEconomy()) return 0;
+    return player.budgetLevels?.()[area] ?? 0;
+  }
+
+  // Trade investment: ships and trains pay more.
+  private budgetTradeGold(gold: Gold, player: Player | PlayerView): Gold {
+    const trade = this.budgetLevel(player, "trade");
+    if (trade === 0) return gold;
+    return (gold * BigInt(1000 + trade * TRADE_GOLD_PERMILLE)) / 1000n;
+  }
+
+  // Military investment: attacks advance faster (1 = unchanged).
+  private budgetAttackSpeedFactor(attacker: Player): number {
+    const military = this.budgetLevel(attacker, "military");
+    return (1000 + military * MILITARY_SPEED_PERMILLE) / 1000;
+  }
+
   /**
    * What can be mined at `tile`, or null. Reads the same terrain byte the
    * client uploads to the GPU, so the overlay and the simulation cannot drift
@@ -1545,6 +1605,16 @@ export class Config {
     }
   }
 
+  /**
+   * Share (percent) of what a mine digs that it sells on the spot, at the
+   * freight price. A mine with no rail link used to earn NOTHING — the pile
+   * just grew — which read as "mines give no money". The on-site sale is a
+   * modest, reliable income; hauling the pile by train still pays far more.
+   */
+  mineLocalSalePercent(): number {
+    return 2;
+  }
+
   /** Most freight units a single train can carry out of a factory. */
   trainFreightCapacity(): number {
     return 600;
@@ -1557,6 +1627,19 @@ export class Config {
    * milked. An empty train never gets here — the caller pays it nothing.
    */
   trainFreightGold(
+    rel: "self" | "team" | "ally" | "other",
+    stopsVisited: number,
+    type: ResourceType,
+    amount: number,
+    player: Player | PlayerView,
+  ): Gold {
+    return this.budgetTradeGold(
+      this.trainFreightGoldBase(rel, stopsVisited, type, amount, player),
+      player,
+    );
+  }
+
+  private trainFreightGoldBase(
     rel: "self" | "team" | "ally" | "other",
     stopsVisited: number,
     type: ResourceType,
@@ -1661,7 +1744,12 @@ export class Config {
   // When the tank is full and pumps keep producing, the overflow auto-sells for
   // a trickle of gold: gold earned = floor(excessOil / this divisor). Big number
   // => very little gold, so storage/spending still matters far more than dumping.
-  oilSellDivisor(): number {
+  oilSellDivisor(player?: Player | PlayerView): number {
+    // With a storage tank the surplus is sold from stock at a proper price
+    // instead of being flared off for pennies: three times the gold.
+    if (player !== undefined && this.maxOil(player) > this.baseMaxOil()) {
+      return 4;
+    }
     return 12;
   }
 
@@ -1708,6 +1796,15 @@ export class Config {
   }
 
   troopIncreaseRate(player: Player | PlayerView): number {
+    const base = this.troopIncreaseRateBase(player);
+    const housing = this.budgetLevel(player, "housing");
+    if (housing === 0 || base <= 0) return base;
+    // Better housing: people move in faster — but never past the cap.
+    const boosted = (base * (1000 + housing * HOUSING_GROWTH_PERMILLE)) / 1000;
+    return Math.min(boosted, this.maxTroops(player) - player.troops());
+  }
+
+  private troopIncreaseRateBase(player: Player | PlayerView): number {
     const max = this.maxTroops(player);
 
     let toAdd = 10 + Math.pow(player.troops(), 0.73) / 4;

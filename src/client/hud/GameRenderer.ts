@@ -18,6 +18,7 @@ import { FrameProfiler } from "./FrameProfiler";
 import { ActionableEvents } from "./layers/ActionableEvents";
 import { AlertFrame } from "./layers/AlertFrame";
 import { AttacksDisplay } from "./layers/AttacksDisplay";
+import { BudgetPanel } from "./layers/BudgetPanel";
 import { BuildMenu } from "./layers/BuildMenu";
 import { ChatDisplay } from "./layers/ChatDisplay";
 import { ChatModal } from "./layers/ChatModal";
@@ -217,6 +218,13 @@ export function createRenderer(
   settingsModal.userSettings = userSettings;
   settingsModal.eventBus = eventBus;
 
+  const budgetPanel = document.querySelector("budget-panel") as BudgetPanel;
+  if (!(budgetPanel instanceof BudgetPanel)) {
+    console.error("budget panel not found");
+  }
+  budgetPanel.game = game;
+  budgetPanel.eventBus = eventBus;
+
   const graphicsSettingsModal = document.querySelector(
     "graphics-settings-modal",
   ) as GraphicsSettingsModal;
@@ -404,6 +412,7 @@ export function createRenderer(
     winModal,
     replayPanel,
     settingsModal,
+    budgetPanel,
     graphicsSettingsModal,
     teamStats,
     tutorialPanel,

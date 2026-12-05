@@ -23,6 +23,7 @@ import {
 } from "../../Utils";
 import { GameView } from "../../view";
 import { PlayerView } from "../../view/PlayerView";
+import { ShowBudgetPanelEvent } from "./BudgetPanel";
 const goldCoinIcon = assetUrl("images/GoldCoinIcon.svg");
 const soldierIcon = assetUrl("images/SoldierIcon.svg");
 const swordIcon = assetUrl("images/SwordIcon.svg");
@@ -56,6 +57,24 @@ export class ControlPanel extends LitElement implements Controller {
 
   @state()
   private _gold: Gold;
+
+  @state()
+  private _gdp = 0;
+
+  // GDP chip: income per minute, and the way into the budget sliders.
+  private renderGdpChip() {
+    // Rendered before the game is attached, on the start page.
+    if (!this.game?.config().budgetEconomy()) return nothing;
+    return html`<button
+      class="flex items-center gap-1 shrink-0 border rounded-md border-emerald-400 font-bold text-emerald-400 text-sm py-0.5 px-1 cursor-pointer hover:bg-emerald-400/10"
+      title=${translateText("control_panel.gdp_hint")}
+      translate="no"
+      @click=${() => this.eventBus.emit(new ShowBudgetPanelEvent())}
+    >
+      <span class="text-xs">${translateText("control_panel.gdp")}</span>
+      <span class="tabular-nums">${renderNumber(this._gdp)}</span>
+    </button>`;
+  }
 
   @state()
   private _oil: number = 0;
@@ -150,6 +169,7 @@ export class ControlPanel extends LitElement implements Controller {
     const config = this.game.config();
     this._maxTroops = config.maxTroops(player);
     this._gold = player.gold();
+    this._gdp = player.gdp();
     this._oil = player.oil();
     this._maxOil = config.maxOil(player);
     // Client-side oil rate: active pumps' production minus consumption, per
@@ -727,6 +747,7 @@ export class ControlPanel extends LitElement implements Controller {
           <img src=${goldCoinIcon} width="13" height="13" class="shrink-0" />
           <span class="tabular-nums">${renderNumber(this._gold)}</span>
         </div>
+        ${this.renderGdpChip()}
       </div>
       <!-- Row 2: attack ratio | slider -->
       <div class="flex items-center gap-1.5" translate="no">
@@ -782,6 +803,7 @@ export class ControlPanel extends LitElement implements Controller {
           <img src=${goldCoinIcon} width="13" height="13" />
           <span class="px-0.5">${renderNumber(this._gold)}</span>
         </div>
+        ${this.renderGdpChip()}
         <!-- Oil bar (doubles as the oil-deposit map toggle) -->
         <div class="flex-1 flex items-center">${this.renderMobileOilBar()}</div>
         <!-- Troop bar (the attack-ratio control now lives in the left-edge

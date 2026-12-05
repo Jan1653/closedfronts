@@ -30,6 +30,7 @@ import { PauseExecution } from "./PauseExecution";
 import { QuickChatExecution } from "./QuickChatExecution";
 import { RetreatExecution } from "./RetreatExecution";
 import { SeaBuildExecution } from "./SeaBuildExecution";
+import { SetBudgetExecution } from "./SetBudgetExecution";
 import { SpawnExecution } from "./SpawnExecution";
 import { TargetPlayerExecution } from "./TargetPlayerExecution";
 import { TransportShipExecution } from "./TransportShipExecution";
@@ -136,6 +137,12 @@ export class Executor {
         return new EmbargoExecution(player, intent.targetID, intent.action);
       case "embargo_all":
         return new EmbargoAllExecution(player, intent.action);
+      case "set_budget":
+        return new SetBudgetExecution(player, {
+          housing: intent.housing,
+          military: intent.military,
+          trade: intent.trade,
+        });
       case "build_unit": {
         // Water structures are built out at sea by a transport ship that must
         // sail there first (and can be sunk en route): the toll station always,

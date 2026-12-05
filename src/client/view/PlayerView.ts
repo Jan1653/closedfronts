@@ -4,6 +4,7 @@ import { ColorPalette } from "../../core/CosmeticSchemas";
 import { PatternDecoder } from "../../core/PatternDecoder";
 import { ClientID, PlayerCosmetics } from "../../core/Schemas";
 import { createRandomName } from "../../core/Util";
+import { Budget, unpackBudget } from "../../core/game/Budget";
 import {
   BuildableUnit,
   Cell,
@@ -81,6 +82,9 @@ function stateFromUpdate(pu: PlayerUpdate): PlayerState {
     gold: Number(pu.gold!),
     troops: pu.troops!,
     oil: pu.oil ?? 0,
+    gdp: pu.gdp ?? 0,
+    budget: pu.budget ?? 0,
+    budgetLevels: pu.budgetLevels ?? 0,
     isTraitor: pu.isTraitor!,
     traitorRemainingTicks: Math.max(0, pu.traitorRemainingTicks ?? 0),
     inDoomsdayClock: pu.inDoomsdayClock ?? false,
@@ -486,6 +490,18 @@ export class PlayerView {
 
   oil(): number {
     return this.state.oil ?? 0;
+  }
+
+  gdp(): number {
+    return this.state.gdp ?? 0;
+  }
+
+  budget(): Budget {
+    return unpackBudget(this.state.budget);
+  }
+
+  budgetLevels(): Budget {
+    return unpackBudget(this.state.budgetLevels);
   }
 
   totalUnitLevels(type: UnitType): number {

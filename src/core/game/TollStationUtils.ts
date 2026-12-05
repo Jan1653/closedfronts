@@ -8,7 +8,9 @@ export const WATER_TOLL_STATION_RADIUS = 18;
 
 // How close (manhattan distance) a boat must be to a station to count as
 // passing through its toll gate.
-export const TOLL_GATE_RADIUS = 2;
+// Was 2: a trade lane had to run almost through the station itself, so tolls
+// were close to never collected and nobody built the thing.
+export const TOLL_GATE_RADIUS = 8;
 
 // Share of a trade ship's arrival gold that each distinct toll-station owner
 // on the route claims (percent). Two or more different owners on one route

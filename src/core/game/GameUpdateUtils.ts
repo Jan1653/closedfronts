@@ -48,6 +48,9 @@ export function diffPlayerUpdate(
     prev.isDisconnected === next.isDisconnected &&
     prev.isTraitor === next.isTraitor &&
     prev.traitorRemainingTicks === next.traitorRemainingTicks &&
+    prev.gdp === next.gdp &&
+    prev.budget === next.budget &&
+    prev.budgetLevels === next.budgetLevels &&
     prev.inDoomsdayClock === next.inDoomsdayClock &&
     prev.markedDoomsdayClockTick === next.markedDoomsdayClockTick &&
     prev.hasSpawned === next.hasSpawned &&
@@ -96,6 +99,9 @@ export function diffPlayerUpdate(
   // tilesOwned / gold / troops / oil intentionally absent — see EXCEPTION
   // above; oil travels in the per-tick packed quints so it stays live.
   setIfDifferent("isTraitor", prev.isTraitor === next.isTraitor);
+  setIfDifferent("gdp", prev.gdp === next.gdp);
+  setIfDifferent("budget", prev.budget === next.budget);
+  setIfDifferent("budgetLevels", prev.budgetLevels === next.budgetLevels);
   setIfDifferent(
     "traitorRemainingTicks",
     prev.traitorRemainingTicks === next.traitorRemainingTicks,
@@ -200,6 +206,9 @@ export function applyStateUpdate(target: PlayerState, pu: PlayerUpdate): void {
   if (pu.gold !== undefined) target.gold = Number(pu.gold);
   if (pu.troops !== undefined) target.troops = pu.troops;
   if (pu.oil !== undefined) target.oil = pu.oil;
+  if (pu.gdp !== undefined) target.gdp = pu.gdp;
+  if (pu.budget !== undefined) target.budget = pu.budget;
+  if (pu.budgetLevels !== undefined) target.budgetLevels = pu.budgetLevels;
   if (pu.isTraitor !== undefined) target.isTraitor = pu.isTraitor;
   if (pu.traitorRemainingTicks !== undefined) {
     target.traitorRemainingTicks = Math.max(0, pu.traitorRemainingTicks);
