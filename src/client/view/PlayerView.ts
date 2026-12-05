@@ -496,6 +496,11 @@ export class PlayerView {
     return this.state.gdp ?? 0;
   }
 
+  // The view does not mirror these; the sim applies them.
+  devRate(_kind: "gold" | "troops"): number {
+    return 1;
+  }
+
   budget(): Budget {
     return unpackBudget(this.state.budget);
   }

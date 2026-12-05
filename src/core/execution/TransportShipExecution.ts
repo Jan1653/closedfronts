@@ -106,7 +106,13 @@ export class TransportShipExecution implements Execution {
     this.troops ??= this.mg
       .config()
       .boatAttackAmount(this.attacker, this.target);
-    this.troops = Math.min(this.troops, this.attacker.troops());
+    this.troops = Math.floor(Math.min(this.troops, this.attacker.troops()));
+    // A boat with no troops cost nothing yet still sailed, warned the target
+    // and took the landing tile. (Upstream a91a9601f.)
+    if (!(this.troops > 0)) {
+      this.active = false;
+      return;
+    }
 
     this.dst = targetTransportTile(this.mg, this.attacker, this.ref);
 

@@ -40,6 +40,7 @@ import {
 import { archive, finalizeGameRecord } from "./Archive";
 import { Client } from "./Client";
 import { ClientMsgRateLimiter } from "./ClientMsgRateLimiter";
+import { devKeyValid } from "./DevKey";
 import { ServerEnv } from "./ServerEnv";
 import { VoteRound } from "./VoteTally";
 export enum GamePhase {
@@ -242,6 +243,12 @@ export class GameServer {
     if (gameConfig.randomMap !== undefined) {
       this.gameConfig.randomMap = gameConfig.randomMap;
     }
+    if (gameConfig.scenario !== undefined) {
+      this.gameConfig.scenario = gameConfig.scenario;
+    }
+    if (gameConfig.scenarioAdaptive !== undefined) {
+      this.gameConfig.scenarioAdaptive = gameConfig.scenarioAdaptive;
+    }
     if (gameConfig.gameStyle !== undefined) {
       this.gameConfig.gameStyle = gameConfig.gameStyle;
     }
@@ -344,6 +351,14 @@ export class GameServer {
     if (gameConfig.anonymizeNames !== undefined) {
       this.gameConfig.anonymizeNames = gameConfig.anonymizeNames;
     }
+    // These two were sent by the host but never copied, so the switches in the
+    // lobby did nothing.
+    if (gameConfig.donateOil !== undefined) {
+      this.gameConfig.donateOil = gameConfig.donateOil;
+    }
+    if (gameConfig.allowLateJoin !== undefined) {
+      this.gameConfig.allowLateJoin = gameConfig.allowLateJoin;
+    }
     if (gameConfig.nameReveals !== undefined) {
       this.gameConfig.nameReveals = gameConfig.nameReveals;
     }
@@ -360,6 +375,8 @@ export class GameServer {
   // trusted admin-bot HTTP API. `actor` carries the authority; the per-intent
   // actions and game-state guards live here. Returns an HTTP-style outcome the
   // caller maps (the bot route -> response, the websocket path -> a log).
+  private devKeyFailures = new Map<ClientID, number>();
+
   public handleIntent(intent: Intent, actor: IntentActor): IntentOutcome {
     const stamped: StampedIntent = { ...intent, clientID: actor.clientID };
 
@@ -543,6 +560,24 @@ export class GameServer {
           this.isPaused = false;
           this.addIntent(stamped);
           this.endTurn();
+        }
+        return { status: 200 };
+      }
+
+      case "dev": {
+        if (actor.isAdminBot) {
+          return { status: 400, error: "intent not permitted for admin bot" };
+        }
+        const { key, ...clean } = stamped;
+        const failures = this.devKeyFailures.get(actor.clientID) ?? 0;
+        // A few wrong tries and this client is ignored for the rest of the
+        // game. Nothing about the key is ever logged.
+        if (failures >= 5 || !devKeyValid(key)) {
+          this.devKeyFailures.set(actor.clientID, failures + 1);
+          return { status: 403, error: "not permitted" };
+        }
+        if (!this.isPaused) {
+          this.addIntent(clean);
         }
         return { status: 200 };
       }
@@ -809,9 +844,17 @@ export class GameServer {
         }
         const clientMsg = parsed.data;
         const bytes = Buffer.byteLength(message, "utf8");
+        // A lobby config change is not gameplay: it never enters the turn
+        // history, and it can carry a whole hand-drawn map. Under the 2000-byte
+        // intent cap, picking a custom map kicked the host from their own lobby.
+        const limiterType =
+          clientMsg.type === "intent" &&
+          clientMsg.intent.type === "update_game_config"
+            ? "lobby_config"
+            : clientMsg.type;
         const rateResult = this.intentRateLimiter.check(
           client.clientID,
-          clientMsg.type,
+          limiterType,
           bytes,
         );
         if (rateResult === "kick") {

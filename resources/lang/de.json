@@ -376,6 +376,9 @@
     "title": "Versionshinweise"
   },
   "help_modal": {
+    "in_game_tutorial": "Tutorial spielen",
+    "in_game_tutorial_desc": "Ein geführtes Spiel, das dir die Grundlagen Schritt für Schritt zeigt.",
+    "in_game_tutorial_start": "Tutorial starten",
     "hotkeys": "Tastaturbelegungen",
     "table_key": "Tastenkombination",
     "table_action": "Aktion",
@@ -1270,6 +1273,17 @@
     "trade_effect": "+{gold}% Gold durch Handelsschiffe und Züge",
     "treasury": "In die Staatskasse"
   },
+  "scenario": {
+    "adaptive": "Angepasste Schwierigkeit",
+    "adaptive_desc": "Das Szenario beobachtet, wie gut euer Team spielt, und erhöht oder senkt den Druck rund um die gewählte Schwierigkeit – hart für starke Teams, fair für alle.",
+    "none": "Kein Szenario",
+    "none_desc": "Ein normales Spiel.",
+    "pandemic": "Pandemie",
+    "pandemic_desc": "Die Welt ist abgeschottet und infiziert. Ausbrüche kosten euch Leute, bis ihr das Land zurückerobert.",
+    "title": "Szenario",
+    "zombies": "Zombie-Attacke",
+    "zombies_desc": "Horden erheben sich in Wellen aus der Wildnis, wachsen mit jeder Welle und überrennen, was ihr gebaut habt. Am besten im Team."
+  },
   "build_menu": {
     "blocked": {
       "disabled": "In dieser Runde deaktiviert",
@@ -1380,6 +1394,12 @@
     "levels": "Levels"
   },
   "events_display": {
+    "scenario_intro_pandemic": "PANDEMIE – die Welt ist abgeschottet. Erobert sie zurück, bevor die Ausbrüche euch zermürben.",
+    "scenario_intro_zombies": "ZOMBIE-ATTACKE – die Toten regen sich. Haltet zusammen.",
+    "scenario_outbreak": "Ausbruch! {infected}% der Welt sind infiziert – du verlierst {loss}% deiner Truppen",
+    "scenario_relief": "Hilfslieferungen haben dich erreicht",
+    "scenario_structure_lost": "Dein Gebäude ({unit}) wurde überrannt und ist außer Betrieb",
+    "scenario_zombie_wave": "Welle {wave}: {hordes} neue Zombie-Horden sind auferstanden",
     "retreating": "Zieht sich zurück",
     "retaliate": "Vergelten",
     "boat": "Boot",
@@ -1882,7 +1902,9 @@
     "admin": "Von einem Admin gekickt",
     "duplicate_session": "Aus dem Spiel gekickt (du hast vielleicht in einem anderen Tab gespielt)",
     "host_left": "Der Host hat die Lobby verlassen.",
-    "lobby_creator": "Vom Lobby-Ersteller gekickt"
+    "invalid_message": "Dein Spiel hat etwas gesendet, das der Server nicht verstanden hat. Lade die Seite neu und tritt wieder bei.",
+    "lobby_creator": "Vom Lobby-Ersteller gekickt",
+    "too_much_data": "Dein Spiel hat zu viele Daten gesendet und wurde getrennt."
   },
   "leaderboard_modal": {
     "clan": "Clan",

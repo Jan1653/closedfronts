@@ -4,6 +4,7 @@ import {
   isUnit,
   MessageType,
   Player,
+  PlayerType,
   Unit,
   UnitType,
 } from "../game/Game";
@@ -376,6 +377,14 @@ export class SAMLauncherExecution implements Execution {
     if (cost <= 0n) return true;
     if (this.sam === null) return false;
     const owner = this.sam.owner();
+    // Infinite gold makes everything else free; a SAM that stayed silent until
+    // the owner had banked the fee let bombs through in exactly those games.
+    if (
+      owner.type() === PlayerType.Human &&
+      this.mg.config().hasInfiniteGoldFor(owner)
+    ) {
+      return true;
+    }
     if (owner.gold() < cost) {
       return false;
     }

@@ -4,6 +4,7 @@ import { DoomsdayClockExecution } from "./execution/DoomsdayClockExecution";
 import { Executor } from "./execution/ExecutionManager";
 import { NaturalDisasterExecution } from "./execution/NaturalDisasterExecution";
 import { RecomputeRailClusterExecution } from "./execution/RecomputeRailClusterExecution";
+import { ScenarioExecution } from "./execution/ScenarioExecution";
 import { SpawnTimerExecution } from "./execution/SpawnTimerExecution";
 import { WinCheckExecution } from "./execution/WinCheckExecution";
 import {
@@ -128,6 +129,12 @@ export class GameRunner {
       );
     }
     this.game.addExecution(new WinCheckExecution());
+    const scenario = this.game.config().scenario();
+    if (scenario !== null) {
+      this.game.addExecution(
+        new ScenarioExecution(this.execManager.gameID, scenario),
+      );
+    }
     if (this.game.config().doomsdayClockConfig().enabled) {
       this.game.addExecution(new DoomsdayClockExecution());
     }

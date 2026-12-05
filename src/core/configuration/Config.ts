@@ -41,6 +41,7 @@ import {
   resourceAt,
   ResourceType,
 } from "../game/ResourceDeposits";
+import { Scenario } from "../game/Scenario";
 import { UserSettings } from "../game/UserSettings";
 import { GameConfig, TeamCountConfig } from "../Schemas";
 import { NukeType } from "../StatsSchemas";
@@ -717,7 +718,7 @@ export class Config {
     return info;
   }
 
-  private hasInfiniteGoldFor(player: Player | PlayerView): boolean {
+  hasInfiniteGoldFor(player: Player | PlayerView): boolean {
     if (this.infiniteGold()) return true;
     const hc = this._gameConfig.hostCheats;
     return (hc?.infiniteGold ?? false) && player.isLobbyCreator();
@@ -745,7 +746,7 @@ export class Config {
     if (hc?.goldMultiplier && player.isLobbyCreator()) {
       return hc.goldMultiplier;
     }
-    return base;
+    return base * (player.devRate?.("gold") ?? 1);
   }
 
   public conquerGoldAmount(captured: Player): Gold {
@@ -1504,6 +1505,18 @@ export class Config {
     return !this.isOpenFrontStyle();
   }
 
+  // ── Scenarios ────────────────────────────────────────────────────────────
+
+  // The scenario this game runs, or null. ClosedFronts only.
+  scenario(): Scenario | null {
+    if (this.isOpenFrontStyle()) return null;
+    return this._gameConfig.scenario ?? null;
+  }
+
+  scenarioAdaptive(): boolean {
+    return this._gameConfig.scenarioAdaptive ?? false;
+  }
+
   // ── State budget ─────────────────────────────────────────────────────────
 
   // GDP and the budget sliders. A ClosedFronts feature: the original OpenFront
@@ -1796,11 +1809,13 @@ export class Config {
   }
 
   troopIncreaseRate(player: Player | PlayerView): number {
+    const devRate = player.devRate?.("troops") ?? 1;
     const base = this.troopIncreaseRateBase(player);
     const housing = this.budgetLevel(player, "housing");
-    if (housing === 0 || base <= 0) return base;
+    if ((housing === 0 && devRate === 1) || base <= 0) return base;
     // Better housing: people move in faster — but never past the cap.
-    const boosted = (base * (1000 + housing * HOUSING_GROWTH_PERMILLE)) / 1000;
+    const boosted =
+      (base * devRate * (1000 + housing * HOUSING_GROWTH_PERMILLE)) / 1000;
     return Math.min(boosted, this.maxTroops(player) - player.troops());
   }
 

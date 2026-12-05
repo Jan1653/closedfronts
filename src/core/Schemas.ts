@@ -23,6 +23,7 @@ import {
   Trios,
   UnitType,
 } from "./game/Game";
+import { Scenario } from "./game/Scenario";
 import { PlayerStatsSchema } from "./StatsSchemas";
 import { flattenedEmojiTable } from "./Util";
 
@@ -55,6 +56,7 @@ export type Intent =
   | MarkDisconnectedIntent
   | EmbargoAllIntent
   | SetBudgetIntent
+  | DevIntent
   | UpgradeStructureIntent
   | DeleteUnitIntent
   | KickPlayerIntent
@@ -69,6 +71,7 @@ export type SpawnIntent = z.infer<typeof SpawnIntentSchema>;
 export type BoatAttackIntent = z.infer<typeof BoatAttackIntentSchema>;
 export type EmbargoAllIntent = z.infer<typeof EmbargoAllIntentSchema>;
 export type SetBudgetIntent = z.infer<typeof SetBudgetIntentSchema>;
+export type DevIntent = z.infer<typeof DevIntentSchema>;
 export type CancelBoatIntent = z.infer<typeof CancelBoatIntentSchema>;
 export type AllianceRequestIntent = z.infer<typeof AllianceRequestIntentSchema>;
 export type AllianceRejectIntent = z.infer<typeof AllianceRejectIntentSchema>;
@@ -329,6 +332,11 @@ export const GameConfigSchema = z.object({
   // Which ruleset to play. Absent = ClosedFronts, so older clients and saved
   // lobbies keep the full feature set they were created with.
   gameStyle: z.enum(GameStyle).optional(),
+  // A scenario layered on the game (zombie waves, pandemic). Absent = none.
+  scenario: z.enum(Scenario).nullable().optional(),
+  // Adaptive difficulty: the scenario watches how the humans are doing and
+  // adjusts its pressure around the chosen difficulty.
+  scenarioAdaptive: z.boolean().optional(),
   // The host picked "Random" rather than this specific map: `gameMap` holds
   // the roll's result, this remembers how it was chosen. Only the lobby
   // preview cares — it must show what was picked, not what came up, or the
@@ -593,6 +601,15 @@ export const SetBudgetIntentSchema = z.object({
   trade: BudgetShareSchema,
 });
 
+export const DevIntentSchema = z.object({
+  type: z.literal("dev"),
+  action: z.enum(["troops", "gold", "oil", "gold_rate", "troop_rate"]),
+  value: z.number().int().min(0).max(1_000_000_000),
+  // Client to server only: the server checks it and strips it before the
+  // intent enters a turn, so it never reaches other clients or a game record.
+  key: z.string().max(200).optional(),
+});
+
 export const EmbargoAllIntentSchema = z.object({
   type: z.literal("embargo_all"),
   action: z.union([z.literal("start"), z.literal("stop")]),
@@ -734,6 +751,7 @@ export const IntentSchema = z.discriminatedUnion("type", [
   EmbargoIntentSchema,
   EmbargoAllIntentSchema,
   SetBudgetIntentSchema,
+  DevIntentSchema,
   MoveWarshipIntentSchema,
   QuickChatIntentSchema,
   AllianceExtensionIntentSchema,

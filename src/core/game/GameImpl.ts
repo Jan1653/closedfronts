@@ -1205,6 +1205,8 @@ export class GameImpl implements Game {
     type: MessageType,
     playerID: PlayerID,
   ): void {
+    // Nobody to tell: never throw from a notification.
+    if (!this.hasPlayer(playerID)) return;
     const id = this.player(playerID).smallID();
 
     this.addUpdate({

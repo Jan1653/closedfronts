@@ -16,6 +16,7 @@ import {
   UnitType,
 } from "../core/game/Game";
 import { OilDepositAmount } from "../core/game/OilDeposits";
+import { Scenario } from "../core/game/Scenario";
 import { renderableMapSize } from "../core/game/TerrainMapLoader";
 import { UserSettings } from "../core/game/UserSettings";
 import { TeamCountConfig } from "../core/Schemas";
@@ -142,6 +143,8 @@ export class SinglePlayerModal extends BaseModal {
   @state() private selectedDifficulty: Difficulty =
     DEFAULT_OPTIONS.selectedDifficulty;
   @state() private gameStyle: GameStyle = DEFAULT_OPTIONS.gameStyle;
+  @state() private scenario: Scenario | null = null;
+  @state() private scenarioAdaptive = false;
   /** Set only by startTutorial(); relaxes the game for a first run. */
   private tutorialRun = false;
   @state() private nations: number = 0;
@@ -513,6 +516,10 @@ export class SinglePlayerModal extends BaseModal {
                 mapWins: this.mapWins,
               },
               gameStyle: { selected: this.gameStyle },
+              scenario: {
+                selected: this.scenario,
+                adaptive: this.scenarioAdaptive,
+              },
               difficulty: {
                 selected: this.selectedDifficulty,
                 disabled: this.nations === 0,
@@ -615,6 +622,8 @@ export class SinglePlayerModal extends BaseModal {
             @map-selected=${this.handleConfigMapSelected}
             @random-map-selected=${this.handleConfigRandomMapSelected}
             @game-style-selected=${this.handleConfigGameStyleSelected}
+            @scenario-selected=${this.handleConfigScenarioSelected}
+            @scenario-adaptive-toggled=${this.handleConfigScenarioAdaptive}
             @difficulty-selected=${this.handleConfigDifficultySelected}
             @doomsday-clock-speed-selected=${this
               .handleConfigDoomsdayClockSpeedSelected}
@@ -679,6 +688,8 @@ export class SinglePlayerModal extends BaseModal {
     this.selectedCustomMapId = null;
     this.selectedDifficulty = DEFAULT_OPTIONS.selectedDifficulty;
     this.gameStyle = DEFAULT_OPTIONS.gameStyle;
+    this.scenario = null;
+    this.scenarioAdaptive = false;
     this.gameMode = DEFAULT_OPTIONS.gameMode;
     this.useRandomMap = DEFAULT_OPTIONS.useRandomMap;
     this.bots = DEFAULT_OPTIONS.bots;
@@ -748,6 +759,16 @@ export class SinglePlayerModal extends BaseModal {
   private handleDifficultySelection(value: Difficulty) {
     this.selectedDifficulty = value;
   }
+
+  private handleConfigScenarioSelected = (e: Event) => {
+    const customEvent = e as CustomEvent<{ scenario: Scenario | null }>;
+    this.scenario = customEvent.detail.scenario;
+  };
+
+  private handleConfigScenarioAdaptive = (e: Event) => {
+    const customEvent = e as CustomEvent<{ adaptive: boolean }>;
+    this.scenarioAdaptive = customEvent.detail.adaptive;
+  };
 
   private handleConfigGameStyleSelected = (e: Event) => {
     const customEvent = e as CustomEvent<{ gameStyle: GameStyle }>;
@@ -1092,6 +1113,12 @@ export class SinglePlayerModal extends BaseModal {
               playerTeams: this.teamCount,
               difficulty: this.selectedDifficulty,
               gameStyle: this.gameStyle,
+              ...(this.scenario === null
+                ? {}
+                : {
+                    scenario: this.scenario,
+                    scenarioAdaptive: this.scenarioAdaptive,
+                  }),
               spawnImmunityDuration: this.tutorialRun
                 ? TUTORIAL_IMMUNITY_TICKS
                 : null,

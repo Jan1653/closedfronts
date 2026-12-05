@@ -23,6 +23,7 @@ import { BuildMenu } from "./layers/BuildMenu";
 import { ChatDisplay } from "./layers/ChatDisplay";
 import { ChatModal } from "./layers/ChatModal";
 import { ControlPanel } from "./layers/ControlPanel";
+import { DevPanel } from "./layers/DevPanel";
 import { EmojiTable } from "./layers/EmojiTable";
 import { EventsDisplay } from "./layers/EventsDisplay";
 import { GameLeftSidebar } from "./layers/GameLeftSidebar";
@@ -43,6 +44,7 @@ import { PerformanceOverlay } from "./layers/PerformanceOverlay";
 import { PlayerInfoOverlay } from "./layers/PlayerInfoOverlay";
 import { PlayerPanel } from "./layers/PlayerPanel";
 import { ReplayPanel } from "./layers/ReplayPanel";
+import { ScenarioIntro } from "./layers/ScenarioIntro";
 import { SettingsModal } from "./layers/SettingsModal";
 import { SpawnTimer } from "./layers/SpawnTimer";
 import { TeamStats } from "./layers/TeamStats";
@@ -224,6 +226,21 @@ export function createRenderer(
   }
   budgetPanel.game = game;
   budgetPanel.eventBus = eventBus;
+
+  const scenarioIntro = document.querySelector(
+    "scenario-intro",
+  ) as ScenarioIntro;
+  if (!(scenarioIntro instanceof ScenarioIntro)) {
+    console.error("scenario intro not found");
+  }
+  scenarioIntro.game = game;
+
+  const devPanel = document.querySelector("dev-panel") as DevPanel;
+  if (!(devPanel instanceof DevPanel)) {
+    console.error("dev panel not found");
+  }
+  devPanel.game = game;
+  devPanel.eventBus = eventBus;
 
   const graphicsSettingsModal = document.querySelector(
     "graphics-settings-modal",
@@ -413,6 +430,8 @@ export function createRenderer(
     replayPanel,
     settingsModal,
     budgetPanel,
+    scenarioIntro,
+    devPanel,
     graphicsSettingsModal,
     teamStats,
     tutorialPanel,

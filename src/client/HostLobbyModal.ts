@@ -22,6 +22,7 @@ import {
   UnitType,
 } from "../core/game/Game";
 import { OilDepositAmount } from "../core/game/OilDeposits";
+import { Scenario } from "../core/game/Scenario";
 import { renderableMapSize } from "../core/game/TerrainMapLoader";
 import { UserSettings } from "../core/game/UserSettings";
 import {
@@ -72,6 +73,8 @@ export class HostLobbyModal extends BaseModal {
   @state() private selectedCustomMapId: string | null = null;
   @state() private selectedDifficulty: Difficulty = Difficulty.Easy;
   @state() private gameStyle: GameStyle = GameStyle.ClosedFronts;
+  @state() private scenario: Scenario | null = null;
+  @state() private scenarioAdaptive = false;
   @state() private nations: number = 0;
   @state() private defaultNationCount: number = 0;
   @state() private gameMode: GameMode = GameMode.FFA;
@@ -590,6 +593,10 @@ export class HostLobbyModal extends BaseModal {
                 randomMapDivider: true,
               },
               gameStyle: { selected: this.gameStyle },
+              scenario: {
+                selected: this.scenario,
+                adaptive: this.scenarioAdaptive,
+              },
               difficulty: {
                 selected: this.selectedDifficulty,
                 disabled: this.nations === 0,
@@ -738,6 +745,8 @@ export class HostLobbyModal extends BaseModal {
             @map-selected=${this.handleConfigMapSelected}
             @random-map-selected=${this.handleConfigRandomMapSelected}
             @game-style-selected=${this.handleConfigGameStyleSelected}
+            @scenario-selected=${this.handleConfigScenarioSelected}
+            @scenario-adaptive-toggled=${this.handleConfigScenarioAdaptive}
             @difficulty-selected=${this.handleConfigDifficultySelected}
             @doomsday-clock-speed-selected=${this
               .handleConfigDoomsdayClockSpeedSelected}
@@ -933,6 +942,8 @@ export class HostLobbyModal extends BaseModal {
     this.selectedCustomMapId = null;
     this.selectedDifficulty = Difficulty.Easy;
     this.gameStyle = GameStyle.ClosedFronts;
+    this.scenario = null;
+    this.scenarioAdaptive = false;
     this.nations = 0;
     this.defaultNationCount = 0;
     this.gameMode = GameMode.FFA;
@@ -1026,6 +1037,18 @@ export class HostLobbyModal extends BaseModal {
     this.selectedDifficulty = value;
     this.putGameConfig();
   }
+
+  private handleConfigScenarioSelected = (e: Event) => {
+    const customEvent = e as CustomEvent<{ scenario: Scenario | null }>;
+    this.scenario = customEvent.detail.scenario;
+    this.putGameConfig();
+  };
+
+  private handleConfigScenarioAdaptive = (e: Event) => {
+    const customEvent = e as CustomEvent<{ adaptive: boolean }>;
+    this.scenarioAdaptive = customEvent.detail.adaptive;
+    this.putGameConfig();
+  };
 
   private handleConfigGameStyleSelected = (e: Event) => {
     const customEvent = e as CustomEvent<{ gameStyle: GameStyle }>;
@@ -1560,6 +1583,10 @@ export class HostLobbyModal extends BaseModal {
               : GameMapSize.Normal,
             difficulty: this.selectedDifficulty,
             gameStyle: this.gameStyle,
+            // null (not absent) so switching back to "no scenario" reaches the
+            // server, which only copies fields that are present.
+            scenario: this.scenario,
+            scenarioAdaptive: this.scenarioAdaptive,
             bots: this.bots,
             infiniteGold: this.infiniteGold,
             donateGold: this.donateGold,

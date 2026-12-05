@@ -173,6 +173,8 @@ export class LocalServer {
         ...clientMsg.intent,
         clientID: this.clientID!,
       };
+      // Never let the key into a turn: singleplayer records are uploaded.
+      if (stampedIntent.type === "dev") delete stampedIntent.key;
       if (stampedIntent.type === "toggle_pause") {
         if (stampedIntent.paused) {
           // Pausing: add intent and end turn before pause takes effect

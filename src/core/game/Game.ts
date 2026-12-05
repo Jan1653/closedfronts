@@ -838,6 +838,10 @@ export interface Player {
   setBudget(budget: Budget): void;
   // Charges the budget and moves the levels; once per tick.
   tickBudget(): void;
+  // Testing aids; see Config.devToolsAllowed for who may use them.
+  devRate(kind: "gold" | "troops"): number;
+  setDevRate(kind: "gold" | "troops", rate: number): void;
+  devRefillOil(): void;
   // Deduct a discrete amount of oil (clamped at 0) — e.g. the fuel a launched
   // ship or a train passing a station burns.
   useOil(amount: number): void;

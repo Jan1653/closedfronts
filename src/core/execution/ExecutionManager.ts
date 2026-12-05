@@ -10,6 +10,7 @@ import { AttackExecution } from "./AttackExecution";
 import { BoatRetreatExecution } from "./BoatRetreatExecution";
 import { ConstructionExecution } from "./ConstructionExecution";
 import { DeleteUnitExecution } from "./DeleteUnitExecution";
+import { DevExecution } from "./DevExecution";
 import { DonateGoldExecution } from "./DonateGoldExecution";
 import { DonateOilExecution } from "./DonateOilExecution";
 import { DonateTroopsExecution } from "./DonateTroopExecution";
@@ -45,7 +46,7 @@ export class Executor {
 
   constructor(
     private mg: Game,
-    private gameID: GameID,
+    public readonly gameID: GameID,
     private clientID: ClientID | undefined,
   ) {
     // Add one to avoid id collisions with tribes.
@@ -137,6 +138,8 @@ export class Executor {
         return new EmbargoExecution(player, intent.targetID, intent.action);
       case "embargo_all":
         return new EmbargoAllExecution(player, intent.action);
+      case "dev":
+        return new DevExecution(player, intent.action, intent.value);
       case "set_budget":
         return new SetBudgetExecution(player, {
           housing: intent.housing,

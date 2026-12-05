@@ -93,6 +93,25 @@ import { SoundManager } from "./sound/SoundManager";
 import { themeProvider } from "./theme/ThemeProvider";
 import { GameView, PlayerView } from "./view";
 
+// The server sends some kick reasons as translation keys. Shown raw, they read
+// like "kick_reason.invalid_message" to the player.
+function kickReasonText(error: string): string {
+  switch (error) {
+    case "kick_reason.invalid_message":
+      return translateText("kick_reason.invalid_message");
+    case "kick_reason.too_much_data":
+      return translateText("kick_reason.too_much_data");
+    case "kick_reason.duplicate_session":
+      return translateText("kick_reason.duplicate_session");
+    case "kick_reason.lobby_creator":
+      return translateText("kick_reason.lobby_creator");
+    case "kick_reason.admin":
+      return translateText("kick_reason.admin");
+    default:
+      return error;
+  }
+}
+
 export interface LobbyConfig {
   cosmetics: PlayerCosmeticRefs;
   playerName: string;
@@ -283,7 +302,7 @@ export function joinLobby(
         );
       } else {
         showErrorModal(
-          message.error,
+          kickReasonText(message.error),
           message.message,
           lobbyConfig.gameID,
           clientID,
@@ -1037,7 +1056,7 @@ export class ClientGameRunner {
       }
       if (message.type === "error") {
         showErrorModal(
-          message.error,
+          kickReasonText(message.error),
           message.message,
           this.lobby.gameID,
           this.clientID,

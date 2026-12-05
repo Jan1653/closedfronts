@@ -132,6 +132,8 @@ export class PlayerImpl implements Player {
   private _budgetLevels: Budget = { ...ZERO_BUDGET };
   private _gdp: number = 0;
   private _goldEarnedWindow: Gold = 0n;
+  private _devGoldRate = 1;
+  private _devTroopRate = 1;
   // Tiles conquered since the last updateOil, split by what they were taken
   // from (wilderness vs another player) because the two are billed at
   // different oil rates. Incremented by GameImpl.conquer(), hence public.
@@ -1338,6 +1340,20 @@ export class PlayerImpl implements Player {
 
   gdp(): number {
     return this._gdp;
+  }
+
+  devRate(kind: "gold" | "troops"): number {
+    return kind === "gold" ? this._devGoldRate : this._devTroopRate;
+  }
+
+  setDevRate(kind: "gold" | "troops", rate: number): void {
+    const clamped = Math.max(1, Math.min(100, Math.floor(rate)));
+    if (kind === "gold") this._devGoldRate = clamped;
+    else this._devTroopRate = clamped;
+  }
+
+  devRefillOil(): void {
+    this._oil = this.mg.config().maxOil(this);
   }
 
   budget(): Budget {

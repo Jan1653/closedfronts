@@ -620,6 +620,12 @@
     "request_alliance": "{name} requests an alliance!",
     "request_pact": "{name} offers a non-aggression pact — neither side may take the other's LAND (ships stay fair game). Breaking it costs {gold} gold.",
     "retreating": "retreating",
+    "scenario_intro_pandemic": "PANDEMIC — the world is sealed off. Win it back before the outbreaks wear you down.",
+    "scenario_intro_zombies": "ZOMBIE ATTACK — the dead are stirring. Hold together.",
+    "scenario_outbreak": "Outbreak! {infected}% of the world is infected — you lose {loss}% of your troops",
+    "scenario_relief": "Relief supplies have reached you",
+    "scenario_structure_lost": "Your {unit} has been overrun and is out of action",
+    "scenario_zombie_wave": "Wave {wave}: {hordes} new zombie hordes have risen",
     "sent_emoji": "Sent {name}: {emoji}",
     "sent_gold_to_player": "Sent {gold} gold to {name}",
     "sent_troops_to_player": "Sent {troops} troops to {name}",
@@ -853,6 +859,9 @@
     "icon_embargo": "Dollar stop sign - Embargo. This player has stopped trading with you automatically or manually.",
     "icon_request": "Envelope - Alliance request. This player has sent you an alliance request.",
     "icon_traitor": "Broken shield - Traitor. This player attacked an ally.",
+    "in_game_tutorial": "Play the tutorial",
+    "in_game_tutorial_desc": "A guided game that teaches the basics step by step.",
+    "in_game_tutorial_start": "Start tutorial",
     "info_alliance": "Send an alliance request to the player. Allies can share resources and troops, but can't attack each other.",
     "info_ally_desc": "When you ally with a player, the following new icons become available:",
     "info_ally_panel": "Ally info panel",
@@ -991,7 +1000,9 @@
     "admin": "Kicked by an admin",
     "duplicate_session": "Kicked from game (you may have been playing on another tab)",
     "host_left": "The host has left the lobby.",
-    "lobby_creator": "Kicked by lobby creator"
+    "invalid_message": "Your game sent something the server did not understand. Reload the page and rejoin.",
+    "lobby_creator": "Kicked by lobby creator",
+    "too_much_data": "Your game sent too much data and was disconnected."
   },
   "lang": {
     "en": "English",
@@ -1541,6 +1552,17 @@
     "fastest_game_speed": "Max",
     "game_speed": "Game speed",
     "replay_speed": "Replay speed"
+  },
+  "scenario": {
+    "adaptive": "Adaptive difficulty",
+    "adaptive_desc": "The scenario watches how your team is doing and turns the pressure up or down around the difficulty you picked — hard for strong teams, fair for everyone.",
+    "none": "No scenario",
+    "none_desc": "A normal game.",
+    "pandemic": "Pandemic",
+    "pandemic_desc": "The world is sealed off and infected. Outbreaks cost you people until you win the land back.",
+    "title": "Scenario",
+    "zombies": "Zombie attack",
+    "zombies_desc": "Hordes rise from the wilderness in waves, grow with every wave and overrun what you built. Best played as a team."
   },
   "select_lang": {
     "title": "Select Language"

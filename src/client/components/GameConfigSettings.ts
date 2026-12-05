@@ -22,6 +22,7 @@ import {
   Trios,
   UnitType,
 } from "../../core/game/Game";
+import { Scenario } from "../../core/game/Scenario";
 import { TeamCountConfig } from "../../core/Schemas";
 import { translateText } from "../Utils";
 import "./Difficulties";
@@ -231,6 +232,10 @@ export interface GameConfigSettingsData {
   gameStyle: {
     selected: GameStyle;
   };
+  scenario?: {
+    selected: Scenario | null;
+    adaptive: boolean;
+  };
   difficulty: {
     selected: Difficulty;
     disabled: boolean;
@@ -306,6 +311,91 @@ export class GameConfigSettings extends LitElement {
   private handleSelectRandom = () => {
     this.emit("random-map-selected", {});
   };
+
+  private handleScenarioSelect = (scenario: Scenario | null) => {
+    this.emit("scenario-selected", { scenario });
+  };
+
+  private handleScenarioAdaptiveToggle = (adaptive: boolean) => {
+    this.emit("scenario-adaptive-toggled", { adaptive });
+  };
+
+  // Scenario cards: none, then one per scenario, then the adaptive switch.
+  private renderScenarioCards(scenario: {
+    selected: Scenario | null;
+    adaptive: boolean;
+  }) {
+    const cards: {
+      value: Scenario | null;
+      title: string;
+      desc: string;
+    }[] = [
+      {
+        value: null,
+        title: translateText("scenario.none"),
+        desc: translateText("scenario.none_desc"),
+      },
+      {
+        value: Scenario.Zombies,
+        title: translateText("scenario.zombies"),
+        desc: translateText("scenario.zombies_desc"),
+      },
+      {
+        value: Scenario.Pandemic,
+        title: translateText("scenario.pandemic"),
+        desc: translateText("scenario.pandemic_desc"),
+      },
+    ];
+    return html`
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+        ${cards.map((card) => {
+          const isSelected = scenario.selected === card.value;
+          return html`
+            <button
+              class="${cardClass(isSelected, "p-4 text-left")}"
+              aria-pressed=${isSelected}
+              @click=${() => this.handleScenarioSelect(card.value)}
+            >
+              <span
+                class="block font-bold uppercase tracking-wider ${stateTextClass(
+                  isSelected,
+                )}"
+              >
+                ${card.title}
+              </span>
+              <span class="block mt-1 text-xs text-white/60 normal-case">
+                ${card.desc}
+              </span>
+            </button>
+          `;
+        })}
+      </div>
+      ${scenario.selected === null
+        ? ""
+        : html`
+            <button
+              class="${cardClass(
+                scenario.adaptive,
+                "p-4 text-left mt-4 w-full",
+              )}"
+              aria-pressed=${scenario.adaptive}
+              @click=${() =>
+                this.handleScenarioAdaptiveToggle(!scenario.adaptive)}
+            >
+              <span
+                class="block font-bold uppercase tracking-wider ${stateTextClass(
+                  scenario.adaptive,
+                )}"
+              >
+                ${translateText("scenario.adaptive")}
+              </span>
+              <span class="block mt-1 text-xs text-white/60 normal-case">
+                ${translateText("scenario.adaptive_desc")}
+              </span>
+            </button>
+          `}
+    `;
+  }
 
   private handleGameStyleSelect = (gameStyle: GameStyle) => {
     this.emit("game-style-selected", { gameStyle });
@@ -489,6 +579,15 @@ export class GameConfigSettings extends LitElement {
           undefined,
           this.renderMapSearchInput(),
         )}
+        ${settings.scenario === undefined
+          ? ""
+          : renderSection(
+              STYLE_ICON,
+              "text-rose-400",
+              "bg-rose-500/20",
+              "scenario.title",
+              this.renderScenarioCards(settings.scenario),
+            )}
         ${renderSection(
           STYLE_ICON,
           "text-amber-400",

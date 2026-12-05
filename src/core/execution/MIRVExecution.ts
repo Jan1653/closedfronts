@@ -80,6 +80,8 @@ export class MirvExecution implements Execution {
       this.nuke = this.player.buildUnit(UnitType.MIRV, spawn, {
         targetTile: this.dst,
       });
+      // The tile may have changed hands between the order and the launch.
+      this.targetPlayer = this.mg.owner(this.dst);
       this.mg.stats().bombLaunch(this.player, this.targetPlayer, UnitType.MIRV);
       const x = Math.floor(
         (this.mg.x(this.dst) + this.mg.x(this.nuke.tile())) / 2,
@@ -87,13 +89,17 @@ export class MirvExecution implements Execution {
       const y = Math.max(0, this.mg.y(this.dst) - 500) + 50;
       this.separateDst = this.mg.ref(x, y);
 
-      this.mg.displayIncomingUnit(
-        this.nuke.id(),
-        // TODO TranslateText
-        `⚠️⚠️⚠️ ${this.player.displayName()} - MIRV INBOUND ⚠️⚠️⚠️`,
-        MessageType.MIRV_INBOUND,
-        this.targetPlayer.id(),
-      );
+      // An unowned target has nobody to warn — and looking up "player null"
+      // threw, which stopped the sim on every client. (Upstream ecc40eb76.)
+      if (this.targetPlayer.isPlayer()) {
+        this.mg.displayIncomingUnit(
+          this.nuke.id(),
+          // TODO TranslateText
+          `⚠️⚠️⚠️ ${this.player.displayName()} - MIRV INBOUND ⚠️⚠️⚠️`,
+          MessageType.MIRV_INBOUND,
+          this.targetPlayer.id(),
+        );
+      }
 
       // Launching a MIRV puts its silo on cooldown, exactly like every other
       // bomb — otherwise a single silo could fire a MIRV and a nuke back to

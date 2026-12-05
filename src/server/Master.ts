@@ -1,4 +1,4 @@
-import cluster from "cluster";
+import cluster, { Worker } from "cluster";
 import crypto from "crypto";
 import express from "express";
 import rateLimit from "express-rate-limit";
@@ -92,6 +92,11 @@ export async function startMaster() {
 
   log.info(`Instance ID: ${INSTANCE_ID}`);
 
+  // Which worker ID each cluster worker runs as. The exit handler used to read
+  // it from worker.process.env, which does not exist on a cluster Worker — so
+  // a crashed worker was never restarted. (Upstream c99610d90.)
+  const workerIds = new Map<Worker, number>();
+
   // Fork workers
   for (let i = 0; i < ServerEnv.numWorkers(); i++) {
     const worker = cluster.fork({
@@ -99,19 +104,20 @@ export async function startMaster() {
       INSTANCE_ID,
     });
 
+    workerIds.set(worker, i);
     lobbyService.registerWorker(i, worker);
     log.info(`Started worker ${i} (PID: ${worker.process.pid})`);
   }
 
   // Handle worker crashes
   cluster.on("exit", (worker, code, signal) => {
-    const workerId = (worker as any).process?.env?.WORKER_ID;
-    if (workerId === undefined) {
+    const workerIdNum = workerIds.get(worker);
+    workerIds.delete(worker);
+    if (workerIdNum === undefined) {
       log.error(`worker crashed could not find id`);
       return;
     }
-
-    const workerIdNum = parseInt(workerId);
+    const workerId = String(workerIdNum);
     lobbyService.removeWorker(workerIdNum);
 
     log.warn(
@@ -125,6 +131,7 @@ export async function startMaster() {
       INSTANCE_ID,
     });
 
+    workerIds.set(newWorker, workerIdNum);
     lobbyService.registerWorker(workerIdNum, newWorker);
     log.info(
       `Restarted worker ${workerId} (New PID: ${newWorker.process.pid})`,

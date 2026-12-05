@@ -21,6 +21,7 @@ import {
   ClientRejoinMessage,
   ClientSendLiveStatsMessage,
   ClientSendWinnerMessage,
+  DevIntent,
   GameConfig,
   Intent,
   LiveStats,
@@ -167,6 +168,14 @@ export class SendEmbargoIntentEvent implements GameEvent {
   constructor(
     public readonly target: PlayerView,
     public readonly action: "start" | "stop",
+  ) {}
+}
+
+export class SendDevIntentEvent implements GameEvent {
+  constructor(
+    public readonly action: DevIntent["action"],
+    public readonly value: number,
+    public readonly key: string,
   ) {}
 }
 
@@ -330,6 +339,14 @@ export class Transport {
     );
     this.eventBus.on(SendEmbargoAllIntentEvent, (e) =>
       this.onSendEmbargoAllIntent(e),
+    );
+    this.eventBus.on(SendDevIntentEvent, (e) =>
+      this.sendIntent({
+        type: "dev",
+        action: e.action,
+        value: e.value,
+        key: e.key,
+      }),
     );
     this.eventBus.on(SendSetBudgetIntentEvent, (e) =>
       this.sendIntent({

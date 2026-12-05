@@ -321,8 +321,10 @@ export class WarshipExecution implements Execution {
 
     const warshipTile = this.warship.tile();
     const warshipComponent = this.mg.getWaterComponent(warshipTile);
+    // A nuke on water can leave a ship or port without a water component.
+    // Throwing here stopped the sim for everyone. (Upstream c39f40574.)
     if (warshipComponent === null) {
-      throw new Error(`Warship at tile ${warshipTile} has no water component`);
+      return undefined;
     }
 
     const nearest = findMinimumBy(
@@ -331,7 +333,7 @@ export class WarshipExecution implements Execution {
       (port) => {
         const portComponent = this.mg.getWaterComponent(port.tile());
         if (portComponent === null) {
-          throw new Error(`Port at tile ${port.tile()} has no water component`);
+          return false;
         }
         return portComponent === warshipComponent;
       },
@@ -816,7 +818,7 @@ export class WarshipExecution implements Execution {
     const warshipTile = this.warship.tile();
     const warshipComponent = this.mg.getWaterComponent(warshipTile);
     if (warshipComponent === null) {
-      throw new Error(`Warship at tile ${warshipTile} has no water component`);
+      return undefined;
     }
 
     let bestTile: TileRef | undefined = undefined;

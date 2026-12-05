@@ -4,12 +4,19 @@ import { ClientID } from "../core/Schemas";
 const INTENTS_PER_SECOND = 10;
 const INTENTS_PER_MINUTE = 150;
 const MAX_INTENT_SIZE = 2000;
+// Each rejoin makes the server serialise and send the whole turn history, so
+// an unlimited stream of them is a cheap way to bury a worker.
+const REJOINS_PER_MINUTE = 5;
 const TOTAL_BYTES = 5 * 1024 * 1024; // 5MB per client
+// A lobby config may carry a custom map (hundreds of KB) and is not stored in
+// turn history, so it has its own size cap and does not eat the byte budget.
+const MAX_LOBBY_CONFIG_SIZE = 1024 * 1024;
 export type RateLimitResult = "ok" | "limit" | "kick";
 
 interface ClientBucket {
   perSecond: RateLimiter;
   perMinute: RateLimiter;
+  rejoinPerMinute: RateLimiter;
   totalBytes: number;
 }
 
@@ -18,6 +25,18 @@ export class ClientMsgRateLimiter {
 
   check(clientID: ClientID, type: string, bytes: number): RateLimitResult {
     const bucket = this.getOrCreate(clientID);
+
+    if (type === "lobby_config") {
+      if (bytes > MAX_LOBBY_CONFIG_SIZE) return "kick";
+      if (
+        !bucket.perSecond.tryRemoveTokens(1) ||
+        !bucket.perMinute.tryRemoveTokens(1)
+      ) {
+        return "limit";
+      }
+      return "ok";
+    }
+
     bucket.totalBytes += bytes;
 
     if (bucket.totalBytes >= TOTAL_BYTES) return "kick";
@@ -39,6 +58,10 @@ export class ClientMsgRateLimiter {
       }
     }
 
+    if (type === "rejoin" && !bucket.rejoinPerMinute.tryRemoveTokens(1)) {
+      return "limit";
+    }
+
     return "ok";
   }
 
@@ -54,6 +77,10 @@ export class ClientMsgRateLimiter {
       }),
       perMinute: new RateLimiter({
         tokensPerInterval: INTENTS_PER_MINUTE,
+        interval: "minute",
+      }),
+      rejoinPerMinute: new RateLimiter({
+        tokensPerInterval: REJOINS_PER_MINUTE,
         interval: "minute",
       }),
       totalBytes: 0,

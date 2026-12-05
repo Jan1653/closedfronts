@@ -21,6 +21,7 @@ import { CreateGameInputSchema } from "../core/WorkerSchemas";
 import { registerAdminBotRoutes } from "./AdminBotRoutes";
 import { archive, finalizeGameRecord } from "./Archive";
 import { Client } from "./Client";
+import { devKeyValid } from "./DevKey";
 import { GameManager } from "./GameManager";
 import { registerGamePreviewRoute } from "./GamePreviewRoute";
 import { getUserMe, verifyClientToken } from "./jwt";
@@ -286,6 +287,14 @@ export async function startWorker() {
     });
     res.json({ listed });
   });
+
+  app.post(
+    "/api/dev_check",
+    rateLimit({ windowMs: 60 * 1000, max: 5 }),
+    (req, res) => {
+      res.status(devKeyValid(req.body?.key) ? 204 : 403).end();
+    },
+  );
 
   app.get("/api/game/:id/exists", async (req, res) => {
     const lobbyId = req.params.id;
@@ -716,5 +725,16 @@ async function startMatchmakingPolling(gm: GameManager) {
 function getClientIp(req: http.IncomingMessage): string {
   const cfIp = req.headers["cf-connecting-ip"];
   if (typeof cfIp === "string" && cfIp) return cfIp;
-  return req.socket.remoteAddress ?? "unknown";
+  const socketIp = req.socket.remoteAddress ?? "unknown";
+  // Without Cloudflare in front, every connection arrives from our own nginx
+  // and looked like one single address — so one client's winner message
+  // decided a game, and public lobbies counted all players as one IP. nginx
+  // passes the real address on in X-Real-IP; trust it only from loopback.
+  const isLoopback =
+    socketIp === "127.0.0.1" ||
+    socketIp === "::1" ||
+    socketIp === "::ffff:127.0.0.1";
+  const realIp = req.headers["x-real-ip"];
+  if (isLoopback && typeof realIp === "string" && realIp) return realIp;
+  return socketIp;
 }
