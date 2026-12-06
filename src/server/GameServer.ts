@@ -375,6 +375,11 @@ export class GameServer {
   // trusted admin-bot HTTP API. `actor` carries the authority; the per-intent
   // actions and game-state guards live here. Returns an HTTP-style outcome the
   // caller maps (the bot route -> response, the websocket path -> a log).
+  // Players connected right now, in the lobby or in the running game.
+  public connectedPlayers(): number {
+    return this.activeClients.length;
+  }
+
   private devKeyFailures = new Map<ClientID, number>();
 
   public handleIntent(intent: Intent, actor: IntentActor): IntentOutcome {

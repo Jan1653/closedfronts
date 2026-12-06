@@ -18,6 +18,14 @@ export class GameManager {
     setInterval(() => this.tick(), 1000);
   }
 
+  // Players connected to any game on this worker. A deploy script asks this
+  // before restarting the server, so nobody is thrown out of a round.
+  public connectedPlayers(): number {
+    let total = 0;
+    for (const game of this.games.values()) total += game.connectedPlayers();
+    return total;
+  }
+
   public game(id: GameID): GameServer | null {
     return this.games.get(id) ?? null;
   }

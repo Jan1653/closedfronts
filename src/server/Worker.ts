@@ -288,6 +288,10 @@ export async function startWorker() {
     res.json({ listed });
   });
 
+  app.get("/api/busy", (_req, res) => {
+    res.json({ players: gm.connectedPlayers() });
+  });
+
   app.post(
     "/api/dev_check",
     rateLimit({ windowMs: 60 * 1000, max: 5 }),
