@@ -42,12 +42,26 @@ export class DevPanel extends LitElement implements Controller {
 
   init() {
     window.addEventListener("keydown", this.onKeyDown, true);
+    window.addEventListener("keyup", this.onKeyUp, true);
   }
+
+  // The game's own shortcuts fire on keyup and ignore Ctrl/Alt, so releasing D
+  // here also toggled the performance overlay (Shift+D). Swallow that keyup.
+  private swallowKeyUp = false;
+
+  private onKeyUp = (e: KeyboardEvent) => {
+    if (!this.swallowKeyUp || e.code !== "KeyD") return;
+    this.swallowKeyUp = false;
+    e.preventDefault();
+    e.stopImmediatePropagation();
+  };
 
   private onKeyDown = (e: KeyboardEvent) => {
     if (!(e.ctrlKey && e.shiftKey && e.altKey && e.code === "KeyD")) return;
     e.preventDefault();
-    e.stopPropagation();
+    e.stopImmediatePropagation();
+    if (e.repeat) return;
+    this.swallowKeyUp = true;
     if (this.mode !== "hidden") {
       this.mode = "hidden";
       return;
