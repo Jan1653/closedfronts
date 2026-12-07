@@ -33,6 +33,7 @@ export class DevPanel extends LitElement implements Controller {
   @state() private gold = 1_000_000;
   @state() private goldRate = 1;
   @state() private troopRate = 1;
+  @state() private oilRate = 1;
   // Kept in memory only, for this page; "Sperren" forgets it.
   private key: string | null = null;
 
@@ -182,6 +183,12 @@ export class DevPanel extends LitElement implements Controller {
           "Truppen-Multiplikator (1–100)",
           this.numberInput(this.troopRate, (n) => (this.troopRate = n), 100),
           () => this.send("troop_rate", this.troopRate),
+          "Setzen",
+        )}
+        ${this.row(
+          "Öl-Multiplikator (1–100)",
+          this.numberInput(this.oilRate, (n) => (this.oilRate = n), 100),
+          () => this.send("oil_rate", this.oilRate),
           "Setzen",
         )}
         ${this.row("Öltank", "", () => this.send("oil", 0), "Auffüllen")}

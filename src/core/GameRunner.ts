@@ -1,5 +1,6 @@
 import { placeName, placeSpawnName } from "../client/hud/NameBoxCalculator";
 import { Config } from "./configuration/Config";
+import { DirectorExecution } from "./execution/DirectorExecution";
 import { DoomsdayClockExecution } from "./execution/DoomsdayClockExecution";
 import { Executor } from "./execution/ExecutionManager";
 import { NaturalDisasterExecution } from "./execution/NaturalDisasterExecution";
@@ -14,6 +15,7 @@ import {
   GameType,
   GameUpdates,
   NameViewData,
+  Nation,
   Player,
   PlayerActions,
   PlayerBorderTiles,
@@ -29,6 +31,7 @@ import { TileRef } from "./game/GameMap";
 import { GameMapLoader } from "./game/GameMapLoader";
 import { ErrorUpdate, GameUpdateViewData } from "./game/GameUpdates";
 import { createNationsForGame } from "./game/NationCreation";
+import { HOLY_EMPIRE_NAME, Scenario } from "./game/Scenario";
 import {
   buildCustomTerrainMapData,
   loadTerrainMap as loadGameMap,
@@ -65,13 +68,32 @@ export async function createGameRunner(
     );
   });
 
-  const nations = createNationsForGame(
+  let nations = createNationsForGame(
     gameStart,
     gameMap.nations,
     gameMap.additionalNations,
     humans.length,
     random,
   );
+  // Holy empire scenario: one giant nation instead of the map's many. It
+  // takes the first nation's capital when the map names one. The other
+  // scenarios play without nations at all.
+  if (config.scenario() !== null && config.scenario() !== Scenario.HolyEmpire) {
+    nations = [];
+  }
+  if (config.scenario() === Scenario.HolyEmpire) {
+    nations = [
+      new Nation(
+        nations[0]?.spawnCell,
+        new PlayerInfo(
+          HOLY_EMPIRE_NAME,
+          PlayerType.Nation,
+          null,
+          random.nextID(),
+        ),
+      ),
+    ];
+  }
 
   const game: Game = createGame(
     humans,
@@ -129,6 +151,10 @@ export class GameRunner {
       );
     }
     this.game.addExecution(new WinCheckExecution());
+    const director = this.game.config().director();
+    if (director !== null) {
+      this.game.addExecution(new DirectorExecution(director));
+    }
     const scenario = this.game.config().scenario();
     if (scenario !== null) {
       this.game.addExecution(

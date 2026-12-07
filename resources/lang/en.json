@@ -493,6 +493,15 @@
     "impossible": "Impossible",
     "medium": "Medium"
   },
+  "director": {
+    "adaptive": "Adaptive",
+    "adaptive_desc": "The game watches how you are doing and turns the pressure up or down around the difficulty you picked.",
+    "bastion": "Last Bastion",
+    "bastion_desc": "A special difficulty: a hard fight from the first minute to the last, shaped by how well you play.",
+    "off": "Normal",
+    "off_desc": "The difficulty you picked, as it is.",
+    "title": "Special difficulty"
+  },
   "disaster": {
     "active": "Active",
     "drought": "Drought",
@@ -583,6 +592,9 @@
     "atom_bomb_detonated": "{name} - atom bomb detonated",
     "attack_cancelled_retreat": "Attack cancelled, {troops} soldiers killed during retreat",
     "attack_request": "{name} requests you attack {target}",
+    "bastion_finale": "The enemy throws everything into the last battle.",
+    "bastion_siege": "The enemy is closing in from every side.",
+    "bastion_stand": "The last bastion holds.",
     "betrayal_debuff_ends": "{time} seconds left until betrayal debuff ends",
     "betrayal_description": "You broke your alliance with {name}, making you a TRAITOR ({malusPercent}% defense debuff for {durationText})",
     "betrayed_you": "{name} broke their alliance with you",
@@ -620,12 +632,20 @@
     "request_alliance": "{name} requests an alliance!",
     "request_pact": "{name} offers a non-aggression pact — neither side may take the other's LAND (ships stay fair game). Breaking it costs {gold} gold.",
     "retreating": "retreating",
-    "scenario_intro_pandemic": "PANDEMIC — the world is sealed off. Win it back before the outbreaks wear you down.",
-    "scenario_intro_zombies": "ZOMBIE ATTACK — the dead are stirring. Hold together.",
-    "scenario_outbreak": "Outbreak! {infected}% of the world is infected — you lose {loss}% of your troops",
+    "scenario_crusade": "Crusade {wave}: the order of knights rides against {name}",
+    "scenario_empire_fallen": "The Holy Empire has fallen!",
+    "scenario_infected_people": "{count} of your people have been infected",
+    "scenario_interdict": "Interdict! Your {unit} has been shut down",
+    "scenario_intro_holyempire": "HOLY EMPIRE — one realm against you all. Its knights are saddling up.",
+    "scenario_intro_pandemic": "PANDEMIC — the world is infected. Win it back before it takes your land from the inside.",
+    "scenario_intro_zombies": "ZOMBIE ATTACK — the dead are stirring, and they are coming for you.",
+    "scenario_knights_muster": "Crusade {wave}: the order of knights is mustering",
+    "scenario_outbreak": "Outbreak inside {name}'s land! {infected}% of the world is infected",
+    "scenario_pandemic_status": "{infected}% of the world is infected",
     "scenario_relief": "Relief supplies have reached you",
     "scenario_structure_lost": "Your {unit} has been overrun and is out of action",
     "scenario_zombie_wave": "Wave {wave}: {hordes} new zombie hordes have risen",
+    "scenario_zombified": "{count} of your people have been turned into zombies",
     "sent_emoji": "Sent {name}: {emoji}",
     "sent_gold_to_player": "Sent {gold} gold to {name}",
     "sent_troops_to_player": "Sent {troops} troops to {name}",
@@ -1554,15 +1574,15 @@
     "replay_speed": "Replay speed"
   },
   "scenario": {
-    "adaptive": "Adaptive difficulty",
-    "adaptive_desc": "The scenario watches how your team is doing and turns the pressure up or down around the difficulty you picked — hard for strong teams, fair for everyone.",
+    "holy_empire": "Holy Empire",
+    "holy_empire_desc": "One giant realm against everyone. It grows with the number of players it faces, and its order of knights rides out on crusade after crusade.",
     "none": "No scenario",
     "none_desc": "A normal game.",
     "pandemic": "Pandemic",
-    "pandemic_desc": "The world is sealed off and infected. Outbreaks cost you people until you win the land back.",
+    "pandemic_desc": "The world is infected. The infection creeps over your borders and breaks out inside your own land until you win the world back.",
     "title": "Scenario",
     "zombies": "Zombie attack",
-    "zombies_desc": "Hordes rise from the wilderness in waves, grow with every wave and overrun what you built. Best played as a team."
+    "zombies_desc": "Hordes rise near you in waves, march on the living and turn your people into more of them. No tribes — just you and the dead."
   },
   "select_lang": {
     "title": "Select Language"

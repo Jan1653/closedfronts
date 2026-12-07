@@ -25,9 +25,11 @@ import {
   AllianceRequest,
   AllPlayers,
   Attack,
+  BoostKind,
   BuildableUnit,
   Cell,
   ColoredTeams,
+  DevRateKind,
   Embargo,
   EmojiMessage,
   GameMode,
@@ -134,6 +136,11 @@ export class PlayerImpl implements Player {
   private _goldEarnedWindow: Gold = 0n;
   private _devGoldRate = 1;
   private _devTroopRate = 1;
+  private _devOilRate = 1;
+  // Growth and income handicaps in percent (100 = unchanged), set by the game
+  // director and the scenarios. Never sent to the client.
+  private _boostTroops = 100;
+  private _boostGold = 100;
   // Tiles conquered since the last updateOil, split by what they were taken
   // from (wilderness vs another player) because the two are billed at
   // different oil rates. Incremented by GameImpl.conquer(), hence public.
@@ -1342,14 +1349,27 @@ export class PlayerImpl implements Player {
     return this._gdp;
   }
 
-  devRate(kind: "gold" | "troops"): number {
-    return kind === "gold" ? this._devGoldRate : this._devTroopRate;
+  devRate(kind: DevRateKind): number {
+    if (kind === "gold") return this._devGoldRate;
+    if (kind === "oil") return this._devOilRate;
+    return this._devTroopRate;
   }
 
-  setDevRate(kind: "gold" | "troops", rate: number): void {
+  setDevRate(kind: DevRateKind, rate: number): void {
     const clamped = Math.max(1, Math.min(100, Math.floor(rate)));
     if (kind === "gold") this._devGoldRate = clamped;
+    else if (kind === "oil") this._devOilRate = clamped;
     else this._devTroopRate = clamped;
+  }
+
+  boost(kind: BoostKind): number {
+    return kind === "gold" ? this._boostGold : this._boostTroops;
+  }
+
+  setBoost(kind: BoostKind, percent: number): void {
+    const clamped = Math.max(25, Math.min(500, Math.floor(percent)));
+    if (kind === "gold") this._boostGold = clamped;
+    else this._boostTroops = clamped;
   }
 
   devRefillOil(): void {
@@ -1451,7 +1471,9 @@ export class PlayerImpl implements Player {
     }
     // A drought (natural disaster) halts ALL oil production for its duration —
     // players who banked oil in storage ride it out.
-    const production = this.mg.isDroughtActive() ? 0 : rawProduction;
+    const production = this.mg.isDroughtActive()
+      ? 0
+      : rawProduction * this._devOilRate;
     const consumption = config.oilConsumptionRate(this);
 
     // Expanding burns fuel: charge oil per tile conquered since the last

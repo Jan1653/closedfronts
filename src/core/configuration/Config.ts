@@ -295,6 +295,12 @@ export class Config {
   }
 
   spawnNations(): boolean {
+    // The holy empire IS a nation, whatever the lobby says about nations.
+    const scenario = this.scenario();
+    if (scenario === Scenario.HolyEmpire) return true;
+    // Zombies and the infection are the enemy there; ordinary nations filled
+    // the map and kept them away from the players.
+    if (scenario !== null) return false;
     return this._gameConfig.nations !== "disabled";
   }
 
@@ -323,6 +329,9 @@ export class Config {
   }
 
   bots(): number {
+    // A scenario brings its own enemy; the usual tribes only got in the way
+    // (players ended up fighting them instead of the zombies).
+    if (this.scenario() !== null) return 0;
     return this._gameConfig.bots;
   }
   instantBuild(): boolean {
@@ -746,7 +755,12 @@ export class Config {
     if (hc?.goldMultiplier && player.isLobbyCreator()) {
       return hc.goldMultiplier;
     }
-    return base * (player.devRate?.("gold") ?? 1);
+    return (
+      (base *
+        (player.devRate?.("gold") ?? 1) *
+        (player.boost?.("gold") ?? 100)) /
+      100
+    );
   }
 
   public conquerGoldAmount(captured: Player): Gold {
@@ -1513,8 +1527,18 @@ export class Config {
     return this._gameConfig.scenario ?? null;
   }
 
+  // The game director's mode, or null. `scenarioAdaptive` is how lobbies
+  // created before the director existed asked for the adaptive one.
+  director(): "adaptive" | "bastion" | null {
+    if (this.isOpenFrontStyle()) return null;
+    const mode = this._gameConfig.director ?? null;
+    if (mode !== null) return mode;
+    return this._gameConfig.scenarioAdaptive ? "adaptive" : null;
+  }
+
+  // Scenarios scale their own waves when a director is running.
   scenarioAdaptive(): boolean {
-    return this._gameConfig.scenarioAdaptive ?? false;
+    return this.director() !== null;
   }
 
   // ── State budget ─────────────────────────────────────────────────────────
@@ -1809,7 +1833,9 @@ export class Config {
   }
 
   troopIncreaseRate(player: Player | PlayerView): number {
-    const devRate = player.devRate?.("troops") ?? 1;
+    const devRate =
+      ((player.devRate?.("troops") ?? 1) * (player.boost?.("troops") ?? 100)) /
+      100;
     const base = this.troopIncreaseRateBase(player);
     const housing = this.budgetLevel(player, "housing");
     if ((housing === 0 && devRate === 1) || base <= 0) return base;

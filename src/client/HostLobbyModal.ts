@@ -11,6 +11,7 @@ import {
 import { hasActiveSubscription } from "../core/ApiSchemas";
 import { GameEnv } from "../core/configuration/Config";
 import { EventBus } from "../core/EventBus";
+import { DirectorMode } from "../core/execution/DirectorExecution";
 import { DoomsdayClockSpeed } from "../core/game/DoomsdayClock";
 import {
   Difficulty,
@@ -74,7 +75,7 @@ export class HostLobbyModal extends BaseModal {
   @state() private selectedDifficulty: Difficulty = Difficulty.Easy;
   @state() private gameStyle: GameStyle = GameStyle.ClosedFronts;
   @state() private scenario: Scenario | null = null;
-  @state() private scenarioAdaptive = false;
+  @state() private director: DirectorMode | null = null;
   @state() private nations: number = 0;
   @state() private defaultNationCount: number = 0;
   @state() private gameMode: GameMode = GameMode.FFA;
@@ -593,10 +594,8 @@ export class HostLobbyModal extends BaseModal {
                 randomMapDivider: true,
               },
               gameStyle: { selected: this.gameStyle },
-              scenario: {
-                selected: this.scenario,
-                adaptive: this.scenarioAdaptive,
-              },
+              scenario: { selected: this.scenario },
+              director: { selected: this.director },
               difficulty: {
                 selected: this.selectedDifficulty,
                 disabled: this.nations === 0,
@@ -746,7 +745,7 @@ export class HostLobbyModal extends BaseModal {
             @random-map-selected=${this.handleConfigRandomMapSelected}
             @game-style-selected=${this.handleConfigGameStyleSelected}
             @scenario-selected=${this.handleConfigScenarioSelected}
-            @scenario-adaptive-toggled=${this.handleConfigScenarioAdaptive}
+            @director-selected=${this.handleConfigDirectorSelected}
             @difficulty-selected=${this.handleConfigDifficultySelected}
             @doomsday-clock-speed-selected=${this
               .handleConfigDoomsdayClockSpeedSelected}
@@ -943,7 +942,7 @@ export class HostLobbyModal extends BaseModal {
     this.selectedDifficulty = Difficulty.Easy;
     this.gameStyle = GameStyle.ClosedFronts;
     this.scenario = null;
-    this.scenarioAdaptive = false;
+    this.director = null;
     this.nations = 0;
     this.defaultNationCount = 0;
     this.gameMode = GameMode.FFA;
@@ -1044,9 +1043,9 @@ export class HostLobbyModal extends BaseModal {
     this.putGameConfig();
   };
 
-  private handleConfigScenarioAdaptive = (e: Event) => {
-    const customEvent = e as CustomEvent<{ adaptive: boolean }>;
-    this.scenarioAdaptive = customEvent.detail.adaptive;
+  private handleConfigDirectorSelected = (e: Event) => {
+    const customEvent = e as CustomEvent<{ director: DirectorMode | null }>;
+    this.director = customEvent.detail.director;
     this.putGameConfig();
   };
 
@@ -1586,7 +1585,7 @@ export class HostLobbyModal extends BaseModal {
             // null (not absent) so switching back to "no scenario" reaches the
             // server, which only copies fields that are present.
             scenario: this.scenario,
-            scenarioAdaptive: this.scenarioAdaptive,
+            director: this.director,
             bots: this.bots,
             infiniteGold: this.infiniteGold,
             donateGold: this.donateGold,

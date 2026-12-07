@@ -246,6 +246,9 @@ export class GameServer {
     if (gameConfig.scenario !== undefined) {
       this.gameConfig.scenario = gameConfig.scenario;
     }
+    if (gameConfig.director !== undefined) {
+      this.gameConfig.director = gameConfig.director;
+    }
     if (gameConfig.scenarioAdaptive !== undefined) {
       this.gameConfig.scenarioAdaptive = gameConfig.scenarioAdaptive;
     }

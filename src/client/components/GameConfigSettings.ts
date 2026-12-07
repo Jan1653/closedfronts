@@ -7,6 +7,7 @@ import {
   svg,
 } from "lit";
 import { customElement, property, state } from "lit/decorators.js";
+import { DirectorMode } from "../../core/execution/DirectorExecution";
 import {
   DOOMSDAY_CLOCK_SPEEDS,
   DoomsdayClockSpeed,
@@ -234,7 +235,9 @@ export interface GameConfigSettingsData {
   };
   scenario?: {
     selected: Scenario | null;
-    adaptive: boolean;
+  };
+  director?: {
+    selected: DirectorMode | null;
   };
   difficulty: {
     selected: Difficulty;
@@ -316,15 +319,39 @@ export class GameConfigSettings extends LitElement {
     this.emit("scenario-selected", { scenario });
   };
 
-  private handleScenarioAdaptiveToggle = (adaptive: boolean) => {
-    this.emit("scenario-adaptive-toggled", { adaptive });
+  private handleDirectorSelect = (director: DirectorMode | null) => {
+    this.emit("director-selected", { director });
   };
 
-  // Scenario cards: none, then one per scenario, then the adaptive switch.
-  private renderScenarioCards(scenario: {
-    selected: Scenario | null;
-    adaptive: boolean;
-  }) {
+  // One selectable card: a title and a line of description.
+  private renderChoiceCard(
+    isSelected: boolean,
+    title: string,
+    desc: string,
+    onClick: () => void,
+  ) {
+    return html`
+      <button
+        class="${cardClass(isSelected, "p-4 text-left")}"
+        aria-pressed=${isSelected}
+        @click=${onClick}
+      >
+        <span
+          class="block font-bold uppercase tracking-wider ${stateTextClass(
+            isSelected,
+          )}"
+        >
+          ${title}
+        </span>
+        <span class="block mt-1 text-xs text-white/60 normal-case">
+          ${desc}
+        </span>
+      </button>
+    `;
+  }
+
+  // Scenario cards: none, then one per scenario.
+  private renderScenarioCards(scenario: { selected: Scenario | null }) {
     const cards: {
       value: Scenario | null;
       title: string;
@@ -345,55 +372,60 @@ export class GameConfigSettings extends LitElement {
         title: translateText("scenario.pandemic"),
         desc: translateText("scenario.pandemic_desc"),
       },
+      {
+        value: Scenario.HolyEmpire,
+        title: translateText("scenario.holy_empire"),
+        desc: translateText("scenario.holy_empire_desc"),
+      },
+    ];
+    return html`
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+        ${cards.map((card) =>
+          this.renderChoiceCard(
+            scenario.selected === card.value,
+            card.title,
+            card.desc,
+            () => this.handleScenarioSelect(card.value),
+          ),
+        )}
+      </div>
+    `;
+  }
+
+  // The special difficulties that sit on top of the normal one.
+  private renderDirectorCards(director: { selected: DirectorMode | null }) {
+    const cards: {
+      value: DirectorMode | null;
+      title: string;
+      desc: string;
+    }[] = [
+      {
+        value: null,
+        title: translateText("director.off"),
+        desc: translateText("director.off_desc"),
+      },
+      {
+        value: "adaptive",
+        title: translateText("director.adaptive"),
+        desc: translateText("director.adaptive_desc"),
+      },
+      {
+        value: "bastion",
+        title: translateText("director.bastion"),
+        desc: translateText("director.bastion_desc"),
+      },
     ];
     return html`
       <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
-        ${cards.map((card) => {
-          const isSelected = scenario.selected === card.value;
-          return html`
-            <button
-              class="${cardClass(isSelected, "p-4 text-left")}"
-              aria-pressed=${isSelected}
-              @click=${() => this.handleScenarioSelect(card.value)}
-            >
-              <span
-                class="block font-bold uppercase tracking-wider ${stateTextClass(
-                  isSelected,
-                )}"
-              >
-                ${card.title}
-              </span>
-              <span class="block mt-1 text-xs text-white/60 normal-case">
-                ${card.desc}
-              </span>
-            </button>
-          `;
-        })}
+        ${cards.map((card) =>
+          this.renderChoiceCard(
+            director.selected === card.value,
+            card.title,
+            card.desc,
+            () => this.handleDirectorSelect(card.value),
+          ),
+        )}
       </div>
-      ${scenario.selected === null
-        ? ""
-        : html`
-            <button
-              class="${cardClass(
-                scenario.adaptive,
-                "p-4 text-left mt-4 w-full",
-              )}"
-              aria-pressed=${scenario.adaptive}
-              @click=${() =>
-                this.handleScenarioAdaptiveToggle(!scenario.adaptive)}
-            >
-              <span
-                class="block font-bold uppercase tracking-wider ${stateTextClass(
-                  scenario.adaptive,
-                )}"
-              >
-                ${translateText("scenario.adaptive")}
-              </span>
-              <span class="block mt-1 text-xs text-white/60 normal-case">
-                ${translateText("scenario.adaptive_desc")}
-              </span>
-            </button>
-          `}
     `;
   }
 
@@ -587,6 +619,15 @@ export class GameConfigSettings extends LitElement {
               "bg-rose-500/20",
               "scenario.title",
               this.renderScenarioCards(settings.scenario),
+            )}
+        ${settings.director === undefined
+          ? ""
+          : renderSection(
+              DIFFICULTY_ICON,
+              "text-rose-400",
+              "bg-rose-500/20",
+              "director.title",
+              this.renderDirectorCards(settings.director),
             )}
         ${renderSection(
           STYLE_ICON,

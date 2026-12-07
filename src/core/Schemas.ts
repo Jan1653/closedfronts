@@ -337,6 +337,9 @@ export const GameConfigSchema = z.object({
   // Adaptive difficulty: the scenario watches how the humans are doing and
   // adjusts its pressure around the chosen difficulty.
   scenarioAdaptive: z.boolean().optional(),
+  // The game director: "adaptive" follows how the humans are doing, "bastion"
+  // is the Last Bastion difficulty. Absent or null = off.
+  director: z.enum(["adaptive", "bastion"]).nullable().optional(),
   // The host picked "Random" rather than this specific map: `gameMap` holds
   // the roll's result, this remembers how it was chosen. Only the lobby
   // preview cares — it must show what was picked, not what came up, or the
@@ -603,7 +606,14 @@ export const SetBudgetIntentSchema = z.object({
 
 export const DevIntentSchema = z.object({
   type: z.literal("dev"),
-  action: z.enum(["troops", "gold", "oil", "gold_rate", "troop_rate"]),
+  action: z.enum([
+    "troops",
+    "gold",
+    "oil",
+    "gold_rate",
+    "troop_rate",
+    "oil_rate",
+  ]),
   value: z.number().int().min(0).max(1_000_000_000),
   // Client to server only: the server checks it and strips it before the
   // intent enters a turn, so it never reaches other clients or a game record.

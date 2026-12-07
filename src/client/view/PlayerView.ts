@@ -497,8 +497,13 @@ export class PlayerView {
   }
 
   // The view does not mirror these; the sim applies them.
-  devRate(_kind: "gold" | "troops"): number {
+  devRate(_kind: "gold" | "troops" | "oil"): number {
     return 1;
+  }
+
+  // Hidden from the client on purpose.
+  boost(_kind: "gold" | "troops"): number {
+    return 100;
   }
 
   budget(): Budget {

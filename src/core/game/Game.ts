@@ -516,6 +516,9 @@ export enum Relation {
   Friendly = 3,
 }
 
+export type DevRateKind = "gold" | "troops" | "oil";
+export type BoostKind = "gold" | "troops";
+
 export class Nation {
   constructor(
     public readonly spawnCell: Cell | undefined,
@@ -839,8 +842,11 @@ export interface Player {
   // Charges the budget and moves the levels; once per tick.
   tickBudget(): void;
   // Testing aids; see Config.devToolsAllowed for who may use them.
-  devRate(kind: "gold" | "troops"): number;
-  setDevRate(kind: "gold" | "troops", rate: number): void;
+  devRate(kind: DevRateKind): number;
+  setDevRate(kind: DevRateKind, rate: number): void;
+  // Hidden handicap in percent (100 = unchanged); see PlayerImpl.
+  boost(kind: BoostKind): number;
+  setBoost(kind: BoostKind, percent: number): void;
   devRefillOil(): void;
   // Deduct a discrete amount of oil (clamped at 0) — e.g. the fuel a launched
   // ship or a train passing a station burns.

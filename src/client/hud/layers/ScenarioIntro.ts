@@ -64,6 +64,19 @@ export class ScenarioIntro extends LitElement implements Controller {
         0 0 24px rgba(163, 230, 53, 0.8),
         0 4px 0 #1a2e05;
     }
+    .wrap.empire {
+      background: radial-gradient(
+        ellipse at center,
+        rgba(70, 50, 0, 0.55) 0%,
+        rgba(0, 0, 0, 0.85) 75%
+      );
+    }
+    .empire .title {
+      color: #facc15;
+      text-shadow:
+        0 0 24px rgba(250, 204, 21, 0.8),
+        0 4px 0 #422006;
+    }
     .sub {
       margin-top: 1rem;
       max-width: 40rem;
@@ -143,19 +156,22 @@ export class ScenarioIntro extends LitElement implements Controller {
   render() {
     if (!this.visible) return null;
     const scenario = this.game.config().scenario();
-    const pandemic = scenario === Scenario.Pandemic;
+    let look = "";
+    let title = translateText("scenario.zombies");
+    let sub = translateText("scenario.zombies_desc");
+    if (scenario === Scenario.Pandemic) {
+      look = "pandemic";
+      title = translateText("scenario.pandemic");
+      sub = translateText("scenario.pandemic_desc");
+    } else if (scenario === Scenario.HolyEmpire) {
+      look = "empire";
+      title = translateText("scenario.holy_empire");
+      sub = translateText("scenario.holy_empire_desc");
+    }
     return html`
-      <div class="wrap ${pandemic ? "pandemic" : ""}">
-        <div class="title">
-          ${pandemic
-            ? translateText("scenario.pandemic")
-            : translateText("scenario.zombies")}
-        </div>
-        <div class="sub">
-          ${pandemic
-            ? translateText("scenario.pandemic_desc")
-            : translateText("scenario.zombies_desc")}
-        </div>
+      <div class="wrap ${look}">
+        <div class="title">${title}</div>
+        <div class="sub">${sub}</div>
       </div>
     `;
   }

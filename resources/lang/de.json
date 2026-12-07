@@ -1274,15 +1274,24 @@
     "treasury": "In die Staatskasse"
   },
   "scenario": {
-    "adaptive": "Angepasste Schwierigkeit",
-    "adaptive_desc": "Das Szenario beobachtet, wie gut euer Team spielt, und erhöht oder senkt den Druck rund um die gewählte Schwierigkeit – hart für starke Teams, fair für alle.",
     "none": "Kein Szenario",
     "none_desc": "Ein normales Spiel.",
     "pandemic": "Pandemie",
-    "pandemic_desc": "Die Welt ist abgeschottet und infiziert. Ausbrüche kosten euch Leute, bis ihr das Land zurückerobert.",
+    "pandemic_desc": "Die Welt ist infiziert. Die Infektion kriecht über eure Grenzen und bricht mitten in eurem Land aus, bis ihr die Welt zurückerobert.",
     "title": "Szenario",
     "zombies": "Zombie-Attacke",
-    "zombies_desc": "Horden erheben sich in Wellen aus der Wildnis, wachsen mit jeder Welle und überrennen, was ihr gebaut habt. Am besten im Team."
+    "zombies_desc": "Horden erheben sich in Wellen in eurer Nähe, marschieren auf die Lebenden zu und machen eure Leute zu ihresgleichen. Keine Stämme – nur ihr und die Toten.",
+    "holy_empire": "Heiliges Reich",
+    "holy_empire_desc": "Ein riesiges Reich gegen alle. Es wächst mit der Zahl der Spieler, denen es gegenübersteht, und sein Ritterorden zieht Kreuzzug um Kreuzzug aus."
+  },
+  "director": {
+    "title": "Besondere Schwierigkeit",
+    "off": "Normal",
+    "off_desc": "Die gewählte Schwierigkeit, so wie sie ist.",
+    "adaptive": "Angepasst",
+    "adaptive_desc": "Das Spiel beobachtet, wie gut ihr spielt, und erhöht oder senkt den Druck rund um die gewählte Schwierigkeit.",
+    "bastion": "Letzte Bastion",
+    "bastion_desc": "Eine besondere Schwierigkeit: ein harter Kampf von der ersten bis zur letzten Minute, der sich danach richtet, wie gut ihr spielt."
   },
   "build_menu": {
     "blocked": {
@@ -1394,9 +1403,9 @@
     "levels": "Levels"
   },
   "events_display": {
-    "scenario_intro_pandemic": "PANDEMIE – die Welt ist abgeschottet. Erobert sie zurück, bevor die Ausbrüche euch zermürben.",
-    "scenario_intro_zombies": "ZOMBIE-ATTACKE – die Toten regen sich. Haltet zusammen.",
-    "scenario_outbreak": "Ausbruch! {infected}% der Welt sind infiziert – du verlierst {loss}% deiner Truppen",
+    "scenario_intro_pandemic": "PANDEMIE – die Welt ist infiziert. Erobert sie zurück, bevor sie euer Land von innen nimmt.",
+    "scenario_intro_zombies": "ZOMBIE-ATTACKE – die Toten regen sich, und sie kommen zu euch.",
+    "scenario_outbreak": "Ausbruch im Land von {name}! {infected}% der Welt sind infiziert",
     "scenario_relief": "Hilfslieferungen haben dich erreicht",
     "scenario_structure_lost": "Dein Gebäude ({unit}) wurde überrannt und ist außer Betrieb",
     "scenario_zombie_wave": "Welle {wave}: {hordes} neue Zombie-Horden sind auferstanden",
@@ -1460,7 +1469,18 @@
     "sent_gold_to_player": "{gold} Gold an {name} gesendet",
     "sent_troops_to_player": "{troops} Truppen an {name} gesendet",
     "trade_ship_captured": "Dein Handelsschiff wurde von {name} gekapert",
-    "unit_destroyed": "Dein/e {unit} wurde zerstört"
+    "unit_destroyed": "Dein/e {unit} wurde zerstört",
+    "bastion_siege": "Der Feind rückt von allen Seiten an.",
+    "bastion_stand": "Die letzte Bastion hält stand.",
+    "bastion_finale": "Der Feind wirft alles in die letzte Schlacht.",
+    "scenario_intro_holyempire": "HEILIGES REICH – ein Reich gegen euch alle. Seine Ritter satteln auf.",
+    "scenario_pandemic_status": "{infected}% der Welt sind infiziert",
+    "scenario_zombified": "{count} deiner Leute wurden zu Zombies",
+    "scenario_infected_people": "{count} deiner Leute wurden infiziert",
+    "scenario_crusade": "Kreuzzug {wave}: Der Ritterorden reitet gegen {name}",
+    "scenario_knights_muster": "Kreuzzug {wave}: Der Ritterorden sammelt sich",
+    "scenario_interdict": "Kirchenbann! Dein Gebäude ({unit}) wurde stillgelegt",
+    "scenario_empire_fallen": "Das Heilige Reich ist gefallen!"
   },
   "unit_info_modal": {
     "structure_info": "Gebäudeinformation",

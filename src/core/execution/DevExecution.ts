@@ -1,6 +1,12 @@
 import { Execution, Game, Player } from "../game/Game";
 
-export type DevAction = "troops" | "gold" | "oil" | "gold_rate" | "troop_rate";
+export type DevAction =
+  | "troops"
+  | "gold"
+  | "oil"
+  | "gold_rate"
+  | "troop_rate"
+  | "oil_rate";
 
 export class DevExecution implements Execution {
   constructor(
@@ -30,6 +36,9 @@ export class DevExecution implements Execution {
         break;
       case "troop_rate":
         this.player.setDevRate("troops", value);
+        break;
+      case "oil_rate":
+        this.player.setDevRate("oil", value);
         break;
     }
   }
