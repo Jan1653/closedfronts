@@ -78,6 +78,7 @@ export class SendUpgradeStructureIntentEvent implements GameEvent {
   constructor(
     public readonly unitId: number,
     public readonly unitType: UnitType,
+    public readonly count: number = 1,
   ) {}
 }
 
@@ -676,6 +677,7 @@ export class Transport {
     this.sendIntent({
       type: "upgrade_structure",
       unit: event.unitType,
+      ...(event.count > 1 ? { count: event.count } : {}),
       unitId: event.unitId,
     });
   }

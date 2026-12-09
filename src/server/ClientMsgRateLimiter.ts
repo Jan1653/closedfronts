@@ -1,8 +1,11 @@
 import { RateLimiter } from "limiter";
 import { ClientID } from "../core/Schemas";
 
-const INTENTS_PER_SECOND = 10;
-const INTENTS_PER_MINUTE = 150;
+// Generous on purpose: one click can send a batch (ships dealt out over
+// several ports go one intent per ship), and anything beyond this is
+// silently dropped. Still far below what would strain the server.
+const INTENTS_PER_SECOND = 40;
+const INTENTS_PER_MINUTE = 600;
 const MAX_INTENT_SIZE = 2000;
 // Each rejoin makes the server serialise and send the whole turn history, so
 // an unlimited stream of them is a cheap way to bury a worker.

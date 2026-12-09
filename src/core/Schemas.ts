@@ -1,5 +1,6 @@
 import quickChatData from "resources/QuickChat.json";
 import { z } from "zod";
+import { MAX_BUILD_QUANTITY } from "./BuildLimits";
 import {
   ColorPaletteSchema,
   CosmeticNameSchema,
@@ -661,7 +662,7 @@ export const BuildUnitIntentSchema = z.object({
   // Mass placement: build this structure and immediately level it up to `count`
   // (Tab+wheel quantity). Absent/1 = a single level-1 build. Capped to match the
   // client's MAX_BUILD_QUANTITY. Non-upgradeable units ignore it.
-  count: z.number().int().min(1).max(25).optional(),
+  count: z.number().int().min(1).max(MAX_BUILD_QUANTITY).optional(),
   // Wall drag-build: when set (walls only), build a wall LINE from tile2 (the
   // drag start) to `tile` (the drag end). The two endpoints are charged, the
   // interior is free filler. Ignored for non-wall units.
@@ -676,6 +677,9 @@ export const UpgradeStructureIntentSchema = z.object({
   type: z.literal("upgrade_structure"),
   unit: z.enum(UnitType),
   unitId: z.number().int().nonnegative(),
+  // Levels to add in one go (Tab + wheel on an existing structure). One
+  // intent instead of one per level, which the server's rate limit cut off.
+  count: z.number().int().min(1).max(MAX_BUILD_QUANTITY).optional(),
 });
 
 export const CancelAttackIntentSchema = z.object({

@@ -270,6 +270,9 @@ export class ConstructionExecution implements Execution {
       case UnitType.AtomBomb:
       case UnitType.HydrogenBomb:
       case UnitType.ElectricBomb: {
+        // Free launch slots, not ready platforms: a silo has one slot per
+        // level, and counting a level-5 silo as one let a salvo use only a
+        // fifth of what was actually loaded.
         let ready = 0;
         for (const silo of this.player.units(
           UnitType.MissileSilo,
@@ -277,11 +280,13 @@ export class ConstructionExecution implements Execution {
         )) {
           if (
             silo.isActive() &&
-            !silo.isInCooldown() &&
             !silo.isUnderConstruction() &&
             !silo.isDisabled()
           ) {
-            ready++;
+            ready += Math.max(
+              0,
+              silo.level() - silo.missileTimerQueue().length,
+            );
           }
         }
         return Math.max(1, Math.min(requested, ready));

@@ -191,7 +191,11 @@ export class Executor {
       }
 
       case "upgrade_structure":
-        return new UpgradeStructureExecution(player, intent.unitId);
+        return new UpgradeStructureExecution(
+          player,
+          intent.unitId,
+          intent.count ?? 1,
+        );
       case "delete_unit":
         return new DeleteUnitExecution(player, intent.unitId);
       case "quick_chat":

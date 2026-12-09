@@ -2,6 +2,7 @@ import { css, html, LitElement } from "lit";
 import { customElement, state } from "lit/decorators.js";
 import { translateText } from "../../../client/Utils";
 import { assetUrl } from "../../../core/AssetUrls";
+import { MAX_BUILD_QUANTITY } from "../../../core/BuildLimits";
 import { EventBus } from "../../../core/EventBus";
 import {
   BuildableUnit,
@@ -537,10 +538,9 @@ export class BuildMenu extends LitElement implements Controller {
   // Quantity stepper: the touch-friendly alternative to Tab+wheel for placing
   // several copies at once (works on mobile, where there is no scroll wheel).
   private adjustQuantity(delta: number): void {
-    const MAX = 25;
     this.uiState.buildQuantity = Math.max(
       1,
-      Math.min(MAX, this.uiState.buildQuantity + delta),
+      Math.min(MAX_BUILD_QUANTITY, this.uiState.buildQuantity + delta),
     );
     this.requestUpdate();
   }

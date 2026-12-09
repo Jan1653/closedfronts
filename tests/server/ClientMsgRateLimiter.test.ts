@@ -15,7 +15,8 @@ describe("ClientMsgRateLimiter", () => {
 
     it("limits when per-second count exceeded", () => {
       const limiter = new ClientMsgRateLimiter();
-      for (let i = 0; i < 10; i++) {
+      // 40 per second: a batch click (ships over several ports) fits.
+      for (let i = 0; i < 40; i++) {
         expect(limiter.check(CLIENT_A, "intent", SMALL)).toBe("ok");
       }
       expect(limiter.check(CLIENT_A, "intent", SMALL)).toBe("limit");
@@ -23,7 +24,7 @@ describe("ClientMsgRateLimiter", () => {
 
     it("rate limits are per client", () => {
       const limiter = new ClientMsgRateLimiter();
-      for (let i = 0; i < 10; i++) {
+      for (let i = 0; i < 40; i++) {
         limiter.check(CLIENT_A, "intent", SMALL);
       }
       expect(limiter.check(CLIENT_B, "intent", SMALL)).toBe("ok");

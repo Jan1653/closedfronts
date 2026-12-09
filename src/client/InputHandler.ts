@@ -1,3 +1,4 @@
+import { MAX_BUILD_QUANTITY } from "../core/BuildLimits";
 import { EventBus, GameEvent } from "../core/EventBus";
 import { PlayerBuildableUnitType, UnitType } from "../core/game/Game";
 import { UserSettings } from "../core/game/UserSettings";
@@ -936,8 +937,10 @@ export class InputHandler {
   // holding it doesn't trigger Shift's warship-selection/ghost-discard.)
   private onQuantityScroll(event: WheelEvent) {
     const scrollValue = event.deltaY === 0 ? event.deltaX : event.deltaY;
-    const MAX_BUILD_QUANTITY = 25;
-    const step = scrollValue > 0 ? -1 : 1;
+    // Bigger steps for big batches, so 100 is a few notches away, not 100.
+    const current = this.uiState.buildQuantity;
+    const size = current >= 20 ? 5 : 1;
+    const step = scrollValue > 0 ? -size : size;
     this.uiState.buildQuantity = Math.max(
       1,
       Math.min(MAX_BUILD_QUANTITY, this.uiState.buildQuantity + step),

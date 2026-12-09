@@ -7,6 +7,8 @@ export class UpgradeStructureExecution implements Execution {
   constructor(
     private player: Player,
     private unitId: number,
+    // Levels to add; stops early when the next one is unaffordable.
+    private count: number = 1,
   ) {}
 
   init(mg: Game, ticks: number): void {
@@ -28,6 +30,10 @@ export class UpgradeStructureExecution implements Execution {
       return;
     }
     this.player.upgradeUnit(this.structure);
+    for (let i = 1; i < Math.floor(this.count); i++) {
+      if (!this.player.canUpgradeUnit(this.structure)) break;
+      this.player.upgradeUnit(this.structure);
+    }
     return;
   }
 

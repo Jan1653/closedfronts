@@ -771,14 +771,13 @@ export class BuildPreviewController implements Controller {
       // Tab+wheel quantity also stacks an existing structure: each intent is one
       // level (upgrades are instant, so N in a tick add N levels, gold allowing).
       const count = this.multiPlaceCount(this.ghostUnit.buildableUnit.type);
-      for (let i = 0; i < count; i++) {
-        this.eventBus.emit(
-          new SendUpgradeStructureIntentEvent(
-            this.ghostUnit.buildableUnit.canUpgrade,
-            this.ghostUnit.buildableUnit.type,
-          ),
-        );
-      }
+      this.eventBus.emit(
+        new SendUpgradeStructureIntentEvent(
+          this.ghostUnit.buildableUnit.canUpgrade,
+          this.ghostUnit.buildableUnit.type,
+          count,
+        ),
+      );
       this.removeGhostStructure();
     } else if (this.ghostUnit.buildableUnit.canBuild) {
       const unitType = this.ghostUnit.buildableUnit.type;

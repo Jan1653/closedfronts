@@ -1,5 +1,6 @@
 import { html, LitElement } from "lit";
 import { customElement, state } from "lit/decorators.js";
+import { MAX_BUILD_QUANTITY } from "../../../core/BuildLimits";
 import { EventBus } from "../../../core/EventBus";
 import { UnitType } from "../../../core/game/Game";
 import { Controller } from "../../Controller";
@@ -8,16 +9,13 @@ import { UIState } from "../../UIState";
 import { translateText } from "../../Utils";
 import { GameView } from "../../view";
 
-const MAX_QUANTITY = 25;
+const MAX_QUANTITY = MAX_BUILD_QUANTITY;
 
-// Nukes / warship are always single (matches BuildPreviewController.multiPlaceCount).
-// Walls are drawn as a drag line, so they have no quantity either.
+// The MIRV is always single (matches BuildPreviewController.multiPlaceCount);
+// bombs and ships go out as a salvo / squadron like on desktop. Walls are
+// drawn as a drag line, so they have no quantity either.
 const SINGLE_ONLY: ReadonlySet<UnitType> = new Set<UnitType>([
-  UnitType.AtomBomb,
-  UnitType.HydrogenBomb,
-  UnitType.ElectricBomb,
   UnitType.MIRV,
-  UnitType.Warship,
   UnitType.Wall,
 ]);
 
