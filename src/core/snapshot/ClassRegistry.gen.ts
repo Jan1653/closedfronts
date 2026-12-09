@@ -122,74 +122,74 @@ import { RailSpatialGrid as C109 } from "../game/RailroadSpatialGrid";
 import { StatsImpl as C110 } from "../game/StatsImpl";
 import { TerraNulliusImpl as C111 } from "../game/TerraNulliusImpl";
 import { TerrainSearchMap as C112 } from "../game/TerrainSearchMap";
-import { TileSet as C113 } from "../game/TileSet";
+import { TileSet as C113, TileSetIterator as C114 } from "../game/TileSet";
 import {
-  TradeStationStopHandler as C114,
-  FactoryStopHandler as C115,
-  TrainStation as C116,
-  Cluster as C117,
+  TradeStationStopHandler as C115,
+  FactoryStopHandler as C116,
+  TrainStation as C117,
+  Cluster as C118,
 } from "../game/TrainStation";
-import { UnitGrid as C118 } from "../game/UnitGrid";
-import { UnitImpl as C119 } from "../game/UnitImpl";
-import { UserSettings as C120 } from "../game/UserSettings";
-import { WaterManager as C121 } from "../game/WaterManager";
+import { UnitGrid as C119 } from "../game/UnitGrid";
+import { UnitImpl as C120 } from "../game/UnitImpl";
+import { UserSettings as C121 } from "../game/UserSettings";
+import { WaterManager as C122 } from "../game/WaterManager";
 import {
-  UniversalPathFinding as C126,
-  PathFinding as C127,
-  WaterPathFinder as C128,
-  TileStepperConfig as C129,
-  StationStepperConfig as C130,
-  IdentityStepperConfig as C131,
+  UniversalPathFinding as C127,
+  PathFinding as C128,
+  WaterPathFinder as C129,
+  TileStepperConfig as C130,
+  StationStepperConfig as C131,
+  IdentityStepperConfig as C132,
 } from "../pathfinding/PathFinder";
-import { AirPathFinder as C122 } from "../pathfinding/PathFinder.Air";
-import { ParabolaUniversalPathFinder as C123 } from "../pathfinding/PathFinder.Parabola";
+import { AirPathFinder as C123 } from "../pathfinding/PathFinder.Air";
+import { ParabolaUniversalPathFinder as C124 } from "../pathfinding/PathFinder.Parabola";
 import {
-  StationPathFinder as C124,
-  StationGraphAdapter as C125,
+  StationPathFinder as C125,
+  StationGraphAdapter as C126,
 } from "../pathfinding/PathFinder.Station";
 import {
-  DebugSpanPathFinder as C132,
-  PathFinderBuilder as C133,
+  DebugSpanPathFinder as C133,
+  PathFinderBuilder as C134,
 } from "../pathfinding/PathFinderBuilder";
-import { PathFinderStepper as C134 } from "../pathfinding/PathFinderStepper";
-import { AStar as C142 } from "../pathfinding/algorithms/AStar";
-import { AbstractGraphAStar as C135 } from "../pathfinding/algorithms/AStar.AbstractGraph";
+import { PathFinderStepper as C135 } from "../pathfinding/PathFinderStepper";
+import { AStar as C143 } from "../pathfinding/algorithms/AStar";
+import { AbstractGraphAStar as C136 } from "../pathfinding/algorithms/AStar.AbstractGraph";
 import {
-  AStarRail as C136,
-  RailAdapter as C137,
+  AStarRail as C137,
+  RailAdapter as C138,
 } from "../pathfinding/algorithms/AStar.Rail";
-import { AStarWater as C138 } from "../pathfinding/algorithms/AStar.Water";
-import { AStarWaterBounded as C139 } from "../pathfinding/algorithms/AStar.WaterBounded";
+import { AStarWater as C139 } from "../pathfinding/algorithms/AStar.Water";
+import { AStarWaterBounded as C140 } from "../pathfinding/algorithms/AStar.WaterBounded";
 import {
-  AStarWaterHierarchical as C140,
-  SourceResolver as C141,
+  AStarWaterHierarchical as C141,
+  SourceResolver as C142,
 } from "../pathfinding/algorithms/AStar.WaterHierarchical";
 import {
-  AbstractGraph as C143,
-  AbstractGraphBuilder as C144,
+  AbstractGraph as C144,
+  AbstractGraphBuilder as C145,
 } from "../pathfinding/algorithms/AbstractGraph";
-import { BFS as C146 } from "../pathfinding/algorithms/BFS";
-import { BFSGrid as C145 } from "../pathfinding/algorithms/BFS.Grid";
-import { ConnectedComponents as C147 } from "../pathfinding/algorithms/ConnectedComponents";
+import { BFS as C147 } from "../pathfinding/algorithms/BFS";
+import { BFSGrid as C146 } from "../pathfinding/algorithms/BFS.Grid";
+import { ConnectedComponents as C148 } from "../pathfinding/algorithms/ConnectedComponents";
 import {
-  MinHeap as C148,
-  BucketQueue as C149,
+  MinHeap as C149,
+  BucketQueue as C150,
 } from "../pathfinding/algorithms/PriorityQueue";
-import { SpatialQuery as C150 } from "../pathfinding/spatial/SpatialQuery";
-import { ComponentCheckTransformer as C151 } from "../pathfinding/transformers/ComponentCheckTransformer";
-import { MiniMapTransformer as C152 } from "../pathfinding/transformers/MiniMapTransformer";
-import { ShoreCoercingTransformer as C153 } from "../pathfinding/transformers/ShoreCoercingTransformer";
-import { SmoothingWaterTransformer as C154 } from "../pathfinding/transformers/SmoothingWaterTransformer";
+import { SpatialQuery as C151 } from "../pathfinding/spatial/SpatialQuery";
+import { ComponentCheckTransformer as C152 } from "../pathfinding/transformers/ComponentCheckTransformer";
+import { MiniMapTransformer as C153 } from "../pathfinding/transformers/MiniMapTransformer";
+import { ShoreCoercingTransformer as C154 } from "../pathfinding/transformers/ShoreCoercingTransformer";
+import { SmoothingWaterTransformer as C155 } from "../pathfinding/transformers/SmoothingWaterTransformer";
 import {
-  SnapshotError as C155,
-  Problem as C156,
-  Writer as C157,
-  Reader as C158,
+  SnapshotError as C156,
+  Problem as C157,
+  Writer as C158,
+  Reader as C159,
 } from "../snapshot/GraphCodec";
 import {
-  BezenhamLine as C159,
-  CubicBezierCurve as C160,
-  DistanceBasedBezierCurve as C161,
+  BezenhamLine as C160,
+  CubicBezierCurve as C161,
+  DistanceBasedBezierCurve as C162,
 } from "../utilities/Line";
 
 // Built on first use, not at import: the simulation imports the snapshot
@@ -331,66 +331,67 @@ export function snapshotClasses(): ReadonlyMap<string, Function> {
     ["game/TerraNulliusImpl.ts#TerraNulliusImpl", C111],
     ["game/TerrainSearchMap.ts#TerrainSearchMap", C112],
     ["game/TileSet.ts#TileSet", C113],
-    ["game/TrainStation.ts#TradeStationStopHandler", C114],
-    ["game/TrainStation.ts#FactoryStopHandler", C115],
-    ["game/TrainStation.ts#TrainStation", C116],
-    ["game/TrainStation.ts#Cluster", C117],
-    ["game/UnitGrid.ts#UnitGrid", C118],
-    ["game/UnitImpl.ts#UnitImpl", C119],
-    ["game/UserSettings.ts#UserSettings", C120],
-    ["game/WaterManager.ts#WaterManager", C121],
-    ["pathfinding/PathFinder.Air.ts#AirPathFinder", C122],
-    ["pathfinding/PathFinder.Parabola.ts#ParabolaUniversalPathFinder", C123],
-    ["pathfinding/PathFinder.Station.ts#StationPathFinder", C124],
-    ["pathfinding/PathFinder.Station.ts#StationGraphAdapter", C125],
-    ["pathfinding/PathFinder.ts#UniversalPathFinding", C126],
-    ["pathfinding/PathFinder.ts#PathFinding", C127],
-    ["pathfinding/PathFinder.ts#WaterPathFinder", C128],
-    ["pathfinding/PathFinder.ts#TileStepperConfig", C129],
-    ["pathfinding/PathFinder.ts#StationStepperConfig", C130],
-    ["pathfinding/PathFinder.ts#IdentityStepperConfig", C131],
-    ["pathfinding/PathFinderBuilder.ts#DebugSpanPathFinder", C132],
-    ["pathfinding/PathFinderBuilder.ts#PathFinderBuilder", C133],
-    ["pathfinding/PathFinderStepper.ts#PathFinderStepper", C134],
-    ["pathfinding/algorithms/AStar.AbstractGraph.ts#AbstractGraphAStar", C135],
-    ["pathfinding/algorithms/AStar.Rail.ts#AStarRail", C136],
-    ["pathfinding/algorithms/AStar.Rail.ts#RailAdapter", C137],
-    ["pathfinding/algorithms/AStar.Water.ts#AStarWater", C138],
-    ["pathfinding/algorithms/AStar.WaterBounded.ts#AStarWaterBounded", C139],
+    ["game/TileSet.ts#TileSetIterator", C114],
+    ["game/TrainStation.ts#TradeStationStopHandler", C115],
+    ["game/TrainStation.ts#FactoryStopHandler", C116],
+    ["game/TrainStation.ts#TrainStation", C117],
+    ["game/TrainStation.ts#Cluster", C118],
+    ["game/UnitGrid.ts#UnitGrid", C119],
+    ["game/UnitImpl.ts#UnitImpl", C120],
+    ["game/UserSettings.ts#UserSettings", C121],
+    ["game/WaterManager.ts#WaterManager", C122],
+    ["pathfinding/PathFinder.Air.ts#AirPathFinder", C123],
+    ["pathfinding/PathFinder.Parabola.ts#ParabolaUniversalPathFinder", C124],
+    ["pathfinding/PathFinder.Station.ts#StationPathFinder", C125],
+    ["pathfinding/PathFinder.Station.ts#StationGraphAdapter", C126],
+    ["pathfinding/PathFinder.ts#UniversalPathFinding", C127],
+    ["pathfinding/PathFinder.ts#PathFinding", C128],
+    ["pathfinding/PathFinder.ts#WaterPathFinder", C129],
+    ["pathfinding/PathFinder.ts#TileStepperConfig", C130],
+    ["pathfinding/PathFinder.ts#StationStepperConfig", C131],
+    ["pathfinding/PathFinder.ts#IdentityStepperConfig", C132],
+    ["pathfinding/PathFinderBuilder.ts#DebugSpanPathFinder", C133],
+    ["pathfinding/PathFinderBuilder.ts#PathFinderBuilder", C134],
+    ["pathfinding/PathFinderStepper.ts#PathFinderStepper", C135],
+    ["pathfinding/algorithms/AStar.AbstractGraph.ts#AbstractGraphAStar", C136],
+    ["pathfinding/algorithms/AStar.Rail.ts#AStarRail", C137],
+    ["pathfinding/algorithms/AStar.Rail.ts#RailAdapter", C138],
+    ["pathfinding/algorithms/AStar.Water.ts#AStarWater", C139],
+    ["pathfinding/algorithms/AStar.WaterBounded.ts#AStarWaterBounded", C140],
     [
       "pathfinding/algorithms/AStar.WaterHierarchical.ts#AStarWaterHierarchical",
-      C140,
+      C141,
     ],
-    ["pathfinding/algorithms/AStar.WaterHierarchical.ts#SourceResolver", C141],
-    ["pathfinding/algorithms/AStar.ts#AStar", C142],
-    ["pathfinding/algorithms/AbstractGraph.ts#AbstractGraph", C143],
-    ["pathfinding/algorithms/AbstractGraph.ts#AbstractGraphBuilder", C144],
-    ["pathfinding/algorithms/BFS.Grid.ts#BFSGrid", C145],
-    ["pathfinding/algorithms/BFS.ts#BFS", C146],
-    ["pathfinding/algorithms/ConnectedComponents.ts#ConnectedComponents", C147],
-    ["pathfinding/algorithms/PriorityQueue.ts#MinHeap", C148],
-    ["pathfinding/algorithms/PriorityQueue.ts#BucketQueue", C149],
-    ["pathfinding/spatial/SpatialQuery.ts#SpatialQuery", C150],
+    ["pathfinding/algorithms/AStar.WaterHierarchical.ts#SourceResolver", C142],
+    ["pathfinding/algorithms/AStar.ts#AStar", C143],
+    ["pathfinding/algorithms/AbstractGraph.ts#AbstractGraph", C144],
+    ["pathfinding/algorithms/AbstractGraph.ts#AbstractGraphBuilder", C145],
+    ["pathfinding/algorithms/BFS.Grid.ts#BFSGrid", C146],
+    ["pathfinding/algorithms/BFS.ts#BFS", C147],
+    ["pathfinding/algorithms/ConnectedComponents.ts#ConnectedComponents", C148],
+    ["pathfinding/algorithms/PriorityQueue.ts#MinHeap", C149],
+    ["pathfinding/algorithms/PriorityQueue.ts#BucketQueue", C150],
+    ["pathfinding/spatial/SpatialQuery.ts#SpatialQuery", C151],
     [
       "pathfinding/transformers/ComponentCheckTransformer.ts#ComponentCheckTransformer",
-      C151,
+      C152,
     ],
-    ["pathfinding/transformers/MiniMapTransformer.ts#MiniMapTransformer", C152],
+    ["pathfinding/transformers/MiniMapTransformer.ts#MiniMapTransformer", C153],
     [
       "pathfinding/transformers/ShoreCoercingTransformer.ts#ShoreCoercingTransformer",
-      C153,
+      C154,
     ],
     [
       "pathfinding/transformers/SmoothingWaterTransformer.ts#SmoothingWaterTransformer",
-      C154,
+      C155,
     ],
-    ["snapshot/GraphCodec.ts#SnapshotError", C155],
-    ["snapshot/GraphCodec.ts#Problem", C156],
-    ["snapshot/GraphCodec.ts#Writer", C157],
-    ["snapshot/GraphCodec.ts#Reader", C158],
-    ["utilities/Line.ts#BezenhamLine", C159],
-    ["utilities/Line.ts#CubicBezierCurve", C160],
-    ["utilities/Line.ts#DistanceBasedBezierCurve", C161],
+    ["snapshot/GraphCodec.ts#SnapshotError", C156],
+    ["snapshot/GraphCodec.ts#Problem", C157],
+    ["snapshot/GraphCodec.ts#Writer", C158],
+    ["snapshot/GraphCodec.ts#Reader", C159],
+    ["utilities/Line.ts#BezenhamLine", C160],
+    ["utilities/Line.ts#CubicBezierCurve", C161],
+    ["utilities/Line.ts#DistanceBasedBezierCurve", C162],
   ]);
   return registry;
 }

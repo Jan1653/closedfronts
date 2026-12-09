@@ -165,16 +165,10 @@ export class TileSet implements ReadonlyTileSet {
     }
   }
 
-  *values(): IterableIterator<TileRef> {
-    this.iterDepth++;
-    try {
-      for (let i = 0; i < this.denseLen; i++) {
-        const v = this.dense[i];
-        if (v !== TOMBSTONE) yield v;
-      }
-    } finally {
-      this.iterDepth--;
-    }
+  values(): IterableIterator<TileRef> {
+    // A plain iterator object rather than a generator: these sets are
+    // iterated thousands of times a tick, and generators are the slow way.
+    return new TileSetIterator(this);
   }
 
   [Symbol.iterator](): IterableIterator<TileRef> {
@@ -216,4 +210,49 @@ function nextCapacity(n: number): number {
   let cap = 16;
   while (cap < n) cap *= 2;
   return cap;
+}
+
+/**
+ * Iterates a TileSet in insertion order, like the generator it replaces:
+ * dense storage is re-read on every step (entries appended meanwhile are
+ * visited, a grown buffer is picked up), and the set counts it as an active
+ * iteration from the first step until it finishes or is abandoned with
+ * return() — compaction waits for that.
+ */
+export class TileSetIterator implements IterableIterator<TileRef> {
+  private index = 0;
+  private state: 0 | 1 | 2 = 0; // not started, running, finished
+
+  constructor(private readonly set: TileSet) {}
+
+  next(): IteratorResult<TileRef> {
+    const set = this.set;
+    if (this.state === 0) {
+      this.state = 1;
+      set["iterDepth"]++;
+    }
+    if (this.state === 1) {
+      while (this.index < set["denseLen"]) {
+        const v = set["dense"][this.index++];
+        if (v !== TOMBSTONE) return { value: v, done: false };
+      }
+      this.finish();
+    }
+    return { value: undefined, done: true };
+  }
+
+  return(): IteratorResult<TileRef> {
+    if (this.state === 1) this.finish();
+    this.state = 2;
+    return { value: undefined, done: true };
+  }
+
+  [Symbol.iterator](): IterableIterator<TileRef> {
+    return this;
+  }
+
+  private finish(): void {
+    this.state = 2;
+    this.set["iterDepth"]--;
+  }
 }

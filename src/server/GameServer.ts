@@ -780,8 +780,11 @@ export class GameServer {
     }
 
     // In case a client joined the game late and missed the start message.
+    // Without turns: this message only starts the client's game; it then
+    // asks for the turns itself (or for a snapshot), so sending the whole
+    // history here was thrown away.
     if (this._hasStarted) {
-      this.sendStartGameMsg(client.ws, 0);
+      this.sendStartGameMsg(client.ws, this.turns.length);
     }
 
     return "joined";
@@ -1371,7 +1374,8 @@ export class GameServer {
     });
 
     this.log.info("late joiner admitted", { clientID: applicant.clientID });
-    this.sendStartGameMsg(applicant.ws, 0);
+    // Without turns, as for any late join: the client asks for them itself.
+    this.sendStartGameMsg(applicant.ws, this.turns.length);
   }
 
   // Per-viewer start info. The real gameStartInfo is untouched, so the

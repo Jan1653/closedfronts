@@ -81,6 +81,9 @@ export function createGame(
 
 export type CellString = string;
 
+// Ticks between two updates of a player who is dead and known to be dead.
+const DEAD_PLAYER_UPDATE_INTERVAL = 20;
+
 export class GameImpl implements Game {
   private _ticks = 0;
   private startTick: number | null = null;
@@ -694,7 +697,20 @@ export class GameImpl implements Game {
 
     this.execs.push(...inited);
     this.unInitExecs = unInited;
+    const tick = this._ticks;
     for (const player of this._players.values()) {
+      // A player whose death the view already knows about barely changes, yet
+      // late in a game most of the players are such: building their full
+      // update every tick was the biggest single cost of a tick. Check on
+      // them only now and then. (View data only; the simulation never reads
+      // it. A revived player is alive again and back on every tick.)
+      if (
+        player.lastSentUpdate?.isAlive === false &&
+        !player.isAlive() &&
+        (tick + player.smallID()) % DEAD_PLAYER_UPDATE_INTERVAL !== 0
+      ) {
+        continue;
+      }
       const update = player.toUpdate(
         this.playerStatsQuads,
         this.attackTroopsQuads,

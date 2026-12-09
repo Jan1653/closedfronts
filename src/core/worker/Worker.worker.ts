@@ -35,17 +35,27 @@ let drainScheduled = false;
 let draining = false;
 let drainRequested = false;
 
+// Behind by more than this many turns, the worker works through them in
+// time-boxed slices instead of a few ticks at a time.
+const CATCH_UP_BACKLOG = 20;
+const CATCH_UP_SLICE_MS = 40;
+
+// Next-task scheduling without setTimeout's 4 ms minimum delay for nested
+// timers, which alone added roughly a millisecond per tick while catching up.
+const drainChannel = new MessageChannel();
+drainChannel.port1.onmessage = () => {
+  void drain().catch((e) => {
+    console.error("Worker drain failed:", e);
+  });
+};
+
 function scheduleDrain(): void {
   drainRequested = true;
   if (drainScheduled || draining) {
     return;
   }
   drainScheduled = true;
-  setTimeout(() => {
-    void drain().catch((e) => {
-      console.error("Worker drain failed:", e);
-    });
-  }, 0);
+  drainChannel.port2.postMessage(null);
 }
 
 async function drain(): Promise<void> {
@@ -80,9 +90,15 @@ async function drain(): Promise<void> {
     // Temporarily route tick callbacks into this drain's batch.
     tickUpdateSink = onTickUpdate;
 
+    // Far behind (joining, or a slow stretch): run ticks for a fixed slice
+    // of time, then yield once. Level with the server: a few ticks per task.
+    const catchingUp = instantCatchUp || gr.pendingTurns() > CATCH_UP_BACKLOG;
     const maxTicks = instantCatchUp
       ? INSTANT_CATCH_UP_TICKS_BEFORE_YIELD
-      : MAX_TICKS_BEFORE_YIELD;
+      : catchingUp
+        ? Number.MAX_SAFE_INTEGER
+        : MAX_TICKS_BEFORE_YIELD;
+    const sliceEnds = performance.now() + CATCH_UP_SLICE_MS;
     let ticksRun = 0;
     while (ticksRun < maxTicks && gr.pendingTurns() > 0) {
       const ok = gr.executeNextTick(gr.pendingTurns());
@@ -90,6 +106,9 @@ async function drain(): Promise<void> {
         break;
       }
       ticksRun++;
+      if (catchingUp && !instantCatchUp && performance.now() >= sliceEnds) {
+        break;
+      }
     }
 
     tickUpdateSink = null;

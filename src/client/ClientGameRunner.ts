@@ -245,8 +245,10 @@ export function joinLobby(
     if (message.type === "start") {
       // Trigger prestart for singleplayer games
       resolvePrestart();
+      // A summary only: the full message of a long game is megabytes of
+      // turns, and pretty-printing it took noticeable time on joining.
       console.log(
-        `lobby: game started: ${JSON.stringify(message, replacer, 2)}`,
+        `lobby: game started (${message.turns.length} turns${message.snapshot ? `, snapshot at tick ${message.snapshot.tick}` : ""})`,
       );
       // Server tells us our assigned clientID (also sent on start for late joins)
       clientID = message.myClientID;

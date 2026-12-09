@@ -39,6 +39,7 @@ const T_SHARED_BUFFER = 18; // SharedArrayBuffer
 const T_KNOWN = 19; // an object passed in `known`
 const T_NULL_PROTO = 20; // plain object created with Object.create(null)
 const T_DATAVIEW = 21;
+const T_CUSTOM = 22; // class with its own compact form (see `custom`)
 
 const MAGIC = 0x4e534643; // "CFSN"
 const VERSION = 1;
@@ -94,8 +95,20 @@ const TYPED_KIND_NAMES = [
 export type SnapshotClass = Function;
 export type ClassRegistry = ReadonlyMap<string, SnapshotClass>;
 
+/**
+ * A compact form for one class: `encode` turns an instance into plain data
+ * (no references back into the graph), `decode` builds an equivalent
+ * instance from it. For classes whose fields are mostly a derived index.
+ */
+export interface CustomCodec {
+  encode(obj: object): unknown;
+  decode(data: unknown): object;
+}
+
 export interface EncodeOptions {
   classes: ClassRegistry;
+  // Keyed by the class's registry name.
+  custom?: ReadonlyMap<string, CustomCodec>;
   // Objects (or functions) that travel by name instead of by value.
   known?: ReadonlyMap<unknown, string>;
   // Diagnostics only: record the path of every value that cannot be encoded
@@ -105,6 +118,7 @@ export interface EncodeOptions {
 
 export interface DecodeOptions {
   classes: ClassRegistry;
+  custom?: ReadonlyMap<string, CustomCodec>;
   known?: ReadonlyMap<string, unknown>;
 }
 
@@ -480,6 +494,15 @@ export function encodeGraph(root: unknown, options: EncodeOptions): Uint8Array {
         `unregistered class ${ctor?.name ?? "<anonymous>"} (add it to the snapshot class registry)`,
       );
     }
+    const custom = options.custom?.get(name!);
+    if (custom !== undefined) {
+      w.byte(T_CUSTOM);
+      str(name!);
+      path.push(`<${name}>`);
+      value(custom.encode(obj));
+      path.pop();
+      return;
+    }
     w.byte(T_INSTANCE);
     str(name!);
     fields(obj);
@@ -612,6 +635,19 @@ export function decodeGraph(
         const obj = Object.create(ctor.prototype) as Record<string, unknown>;
         objects.push(obj);
         fields(obj);
+        return obj;
+      }
+      case T_CUSTOM: {
+        const name = readString(r.byte());
+        const custom = options.custom?.get(name);
+        if (custom === undefined) {
+          throw new SnapshotError(`no compact form registered for "${name}"`);
+        }
+        // Reserve the id: the instance exists only once its data is read.
+        const slot = objects.length;
+        objects.push(undefined);
+        const obj = custom.decode(value());
+        objects[slot] = obj;
         return obj;
       }
       case T_MAP: {

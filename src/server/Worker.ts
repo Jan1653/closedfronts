@@ -56,6 +56,10 @@ export async function startWorker() {
   const wss = new WebSocketServer({
     noServer: true,
     maxPayload: 1024 * 1024, // 1MB
+    // Compress only big messages — the start message with a long game's
+    // turn history shrinks about 20x; the tiny per-tick turns are left alone
+    // so this costs no CPU on every tick.
+    perMessageDeflate: { threshold: 16 * 1024 },
   });
 
   const gm = new GameManager(log);

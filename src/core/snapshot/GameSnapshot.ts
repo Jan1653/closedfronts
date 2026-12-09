@@ -3,9 +3,16 @@ import { SeaBuildExecution } from "../execution/SeaBuildExecution";
 import { TradeShipExecution } from "../execution/TradeShipExecution";
 import { TransportShipExecution } from "../execution/TransportShipExecution";
 import { Game } from "../game/Game";
+import { TileSet } from "../game/TileSet";
+import { MinHeap } from "../pathfinding/algorithms/PriorityQueue";
 import { PseudoRandom } from "../PseudoRandom";
 import { snapshotClasses } from "./ClassRegistry.gen";
-import { decodeGraph, encodeGraph, SnapshotError } from "./GraphCodec";
+import {
+  CustomCodec,
+  decodeGraph,
+  encodeGraph,
+  SnapshotError,
+} from "./GraphCodec";
 
 /**
  * A complete, exact copy of a running game's simulation, so a player joining
@@ -68,6 +75,118 @@ export function writeStatics(s: StaticState): void {
     s.recentMirvTargets;
 }
 
+// Compact forms. A TileSet is its tiles in insertion order; the hash index
+// that makes up most of its bytes (and compresses badly) is rebuilt on
+// restore. Iteration order — the only thing the simulation can observe —
+// is the insertion order, so the rebuilt set behaves exactly the same.
+const CUSTOM: ReadonlyMap<string, CustomCodec> = new Map<string, CustomCodec>([
+  [
+    "game/TileSet.ts#TileSet",
+    {
+      encode: (obj) => Uint32Array.from(obj as TileSet),
+      decode: (data) => new TileSet(data as Uint32Array),
+    },
+  ],
+  // A heap is its live entries; the rest of its buffers is never read
+  // before being written.
+  [
+    "pathfinding/algorithms/PriorityQueue.ts#MinHeap",
+    {
+      encode: (obj) => {
+        const h = obj as unknown as MinHeapFields;
+        return {
+          capacity: h.capacity,
+          heap: h.heap.slice(0, h.size),
+          priorities: h.priorities.slice(0, h.size),
+        };
+      },
+      decode: (data) => {
+        const d = data as {
+          capacity: number;
+          heap: Int32Array;
+          priorities: Float32Array;
+        };
+        const h = Object.create(MinHeap.prototype) as MinHeapFields;
+        h.capacity = d.capacity;
+        h.size = d.heap.length;
+        h.heap = new Int32Array(d.capacity);
+        h.heap.set(d.heap);
+        h.priorities = new Float32Array(d.capacity);
+        h.priorities.set(d.priorities);
+        return h as unknown as object;
+      },
+    },
+  ],
+  // Search scratch: stamp-tagged arrays (an entry counts only if its stamp is
+  // the current search's) and buffers each search writes before it reads.
+  // Sent as their sizes only and restored empty — every search starts by
+  // moving to a new stamp, so empty and stale are the same to it.
+  scratch("pathfinding/algorithms/BFS.Grid.ts#BFSGrid", [
+    "visitedStamp",
+    "queue",
+    "dist",
+  ]),
+  scratch("pathfinding/algorithms/AStar.WaterBounded.ts#AStarWaterBounded", [
+    "closedStamp",
+    "gScoreStamp",
+    "gScore",
+    "cameFrom",
+  ]),
+]);
+
+interface MinHeapFields {
+  capacity: number;
+  size: number;
+  heap: Int32Array;
+  priorities: Float32Array;
+}
+
+type ScratchArray = Uint32Array | Int32Array | Uint16Array;
+
+// A codec that sends every field as usual except the named typed arrays,
+// which travel as their kind and length and come back zeroed.
+function scratch(name: string, fields: string[]): [string, CustomCodec] {
+  const kinds: Record<string, new (n: number) => ScratchArray> = {
+    Uint32Array,
+    Int32Array,
+    Uint16Array,
+  };
+  return [
+    name,
+    {
+      encode: (obj) => {
+        const out: Record<string, unknown> = {};
+        for (const [key, v] of Object.entries(obj)) {
+          if (fields.includes(key)) {
+            const kind = Object.prototype.toString.call(v).slice(8, -1);
+            if (!(kind in kinds)) {
+              throw new SnapshotError(`${name}.${key} is not scratch`);
+            }
+            out[key] = { scratch: kind, length: (v as ScratchArray).length };
+          } else {
+            out[key] = v;
+          }
+        }
+        return out;
+      },
+      decode: (data) => {
+        const ctor = snapshotClasses().get(name);
+        if (ctor === undefined) throw new SnapshotError(`no class ${name}`);
+        const obj = Object.create(ctor.prototype) as Record<string, unknown>;
+        for (const [key, v] of Object.entries(data as object)) {
+          if (fields.includes(key)) {
+            const d = v as { scratch: string; length: number };
+            obj[key] = new kinds[d.scratch](d.length);
+          } else {
+            obj[key] = v;
+          }
+        }
+        return obj;
+      },
+    },
+  ];
+}
+
 export function encodeGameSnapshot(state: GameSnapshotState): Uint8Array {
   const root: SnapshotRoot = {
     v: ROOT_VERSION,
@@ -78,6 +197,7 @@ export function encodeGameSnapshot(state: GameSnapshotState): Uint8Array {
   };
   return encodeGraph(root, {
     classes: snapshotClasses(),
+    custom: CUSTOM,
     known: new Map<unknown, string>([[state.game.config(), "config"]]),
   });
 }
@@ -94,6 +214,7 @@ export function decodeGameSnapshot(
 ): GameSnapshotState & { tick: number } {
   const root = decodeGraph(bytes, {
     classes: snapshotClasses(),
+    custom: CUSTOM,
     known: new Map<string, unknown>([["config", config]]),
   }) as SnapshotRoot;
   if (
