@@ -9,5 +9,13 @@
  * on the same coordinate system.
  */
 export function renderDpr(): number {
-  return Math.min(window.devicePixelRatio || 2, 2);
+  return Math.min(window.devicePixelRatio || 2, maxDpr);
+}
+
+// Performance mode renders at one pixel per CSS pixel: on a 2x laptop screen
+// that is a quarter of the pixels to shade. Set when a game starts.
+let maxDpr = 2;
+
+export function setLowEndRendering(lowEnd: boolean): void {
+  maxDpr = lowEnd ? 1 : 2;
 }

@@ -288,6 +288,45 @@ export async function startWorker() {
     res.json({ listed });
   });
 
+  // Late join from a snapshot: a donor uploads the game here, the joiner
+  // fetches it. Both sides only know the unguessable key the game server
+  // handed out for this one request.
+  const SNAPSHOT_KEY = /^[A-Za-z0-9]{32}$/;
+  app.post(
+    "/api/game/:id/snapshot/:key",
+    express.raw({ type: "application/octet-stream", limit: "64mb" }),
+    (req, res) => {
+      const game = gm.game(req.params.id);
+      const tick = Number(req.header("x-snapshot-tick"));
+      if (
+        game === null ||
+        !SNAPSHOT_KEY.test(req.params.key) ||
+        !Buffer.isBuffer(req.body) ||
+        req.body.length === 0
+      ) {
+        res.status(400).end();
+        return;
+      }
+      res
+        .status(game.acceptSnapshot(req.params.key, tick, req.body) ? 204 : 409)
+        .end();
+    },
+  );
+  app.get("/api/game/:id/snapshot/:key", (req, res) => {
+    const game = gm.game(req.params.id);
+    const bytes =
+      game !== null && SNAPSHOT_KEY.test(req.params.key)
+        ? game.snapshotBytes(req.params.key)
+        : null;
+    if (bytes === null) {
+      res.status(404).end();
+      return;
+    }
+    res.setHeader("Content-Type", "application/octet-stream");
+    res.setHeader("Cache-Control", "no-store");
+    res.send(bytes);
+  });
+
   app.get("/api/busy", (_req, res) => {
     res.json({ players: gm.connectedPlayers() });
   });

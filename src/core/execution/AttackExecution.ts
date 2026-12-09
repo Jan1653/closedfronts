@@ -507,7 +507,9 @@ export class AttackExecution implements Execution {
     const t = this.mg.ticks();
     if (t !== this.wallsCheckedTick) {
       this.wallsCheckedTick = t;
-      this.wallsExist = this.mg.units(UnitType.Wall).length > 0;
+      // A live count instead of collecting every unit of every player: this
+      // ran for every attack on every tick.
+      this.wallsExist = this.mg.hasUnitOfType(UnitType.Wall);
     }
     return this.wallsExist;
   }

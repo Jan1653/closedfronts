@@ -12,7 +12,7 @@ interface TrainStopHandler {
   onStop(mg: Game, station: TrainStation, trainExecution: TrainExecution): void;
 }
 
-class TradeStationStopHandler implements TrainStopHandler {
+export class TradeStationStopHandler implements TrainStopHandler {
   onStop(
     mg: Game,
     station: TrainStation,
@@ -67,7 +67,7 @@ class TradeStationStopHandler implements TrainStopHandler {
   }
 }
 
-class FactoryStopHandler implements TrainStopHandler {
+export class FactoryStopHandler implements TrainStopHandler {
   onStop(
     mg: Game,
     station: TrainStation,

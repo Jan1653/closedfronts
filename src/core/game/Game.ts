@@ -1079,6 +1079,11 @@ export interface Game extends GameMap {
   setDroughtActive(active: boolean): void;
   drainPackedTileUpdates(): Uint32Array;
   recordMotionPlan(record: MotionPlanRecord): void;
+  // Whether at least one unit of this type exists anywhere. Cheap.
+  hasUnitOfType(type: UnitType): boolean;
+  // After restoring a snapshot: queue a complete view of the game for the
+  // next tick's updates. See GameImpl.
+  resyncViews(pristine: GameMap): void;
   drainPackedMotionPlans(): Uint32Array | null;
   drainPackedPlayerUpdates(): Float64Array | null;
   drainPackedAttackUpdates(): Float64Array | null;

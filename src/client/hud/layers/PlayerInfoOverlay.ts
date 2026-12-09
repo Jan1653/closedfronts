@@ -27,6 +27,7 @@ import {
   translateText,
 } from "../../Utils";
 import { GameView, PlayerView, UnitView } from "../../view";
+import { lowEndMode } from "../LowEndMode";
 import {
   EMOJI_ICON_KIND,
   getFirstPlacePlayer,
@@ -167,6 +168,11 @@ export class PlayerInfoOverlay extends LitElement implements Controller {
         this.setVisible(true);
       }
     }
+  }
+
+  // Performance mode refreshes this panel four times a second, not ten.
+  getTickIntervalMs() {
+    return lowEndMode() ? 250 : 0;
   }
 
   tick() {

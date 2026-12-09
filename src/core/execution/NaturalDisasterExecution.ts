@@ -217,7 +217,17 @@ export class NaturalDisasterExecution implements Execution {
     this.scheduleNext(now);
   }
 
+  // When the current phase began, for re-announcing it to a client view that
+  // joined from a snapshot.
+  private phaseStartedAt = 0;
+
+  resyncView(): void {
+    if (this.phase === "idle" || this.currentType === null) return;
+    this.emitUpdate(this.phaseStartedAt, this.phase);
+  }
+
   private emitUpdate(now: number, phase: "warning" | "active" | "ended"): void {
+    this.phaseStartedAt = now;
     this.mg.addUpdate({
       type: GameUpdateType.NaturalDisaster,
       disaster: this.currentType!,

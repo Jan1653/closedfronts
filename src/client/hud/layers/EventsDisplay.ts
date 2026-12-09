@@ -18,6 +18,7 @@ import {
 } from "../../../core/game/GameUpdates";
 import { Controller } from "../../Controller";
 import { SendAllianceRequestIntentEvent } from "../../Transport";
+import { lowEndMode } from "../LowEndMode";
 
 import { onlyImages } from "../../../core/Util";
 import { GoToPlayerEvent, GoToUnitEvent } from "../../TransformHandler";
@@ -169,6 +170,11 @@ export class EventsDisplay extends LitElement implements Controller {
       type: MessageType.ALLIANCE_REQUEST,
       createdAt: this.game.ticks(),
     });
+  }
+
+  // Performance mode refreshes this panel four times a second, not ten.
+  getTickIntervalMs() {
+    return lowEndMode() ? 250 : 0;
   }
 
   tick() {

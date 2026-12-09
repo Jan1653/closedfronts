@@ -26,6 +26,7 @@ import {
 import { UIState } from "../../UIState";
 import { renderNumber } from "../../Utils";
 import { GameView } from "../../view";
+import { WorkerPoll } from "../WorkerPoll";
 const warshipIcon = assetUrl("images/BattleshipIconWhite.svg");
 const cityIcon = assetUrl("images/CityIconWhite.svg");
 const factoryIcon = assetUrl("images/FactoryIconWhite.svg");
@@ -236,8 +237,13 @@ export class BuildMenu extends LitElement implements Controller {
     this.eventBus.on(MouseDownEvent, () => this.hideMenu());
   }
 
+  // Asks the worker at most every 250 ms and never twice at once: a slow
+  // worker (weak PC) otherwise gets a query queued on every tick, ahead of
+  // the game turns it should be simulating.
+  private buildablesPoll = new WorkerPoll(250);
+
   tick() {
-    if (!this._hidden) {
+    if (!this._hidden && this.buildablesPoll.due()) {
       this.refresh();
     }
   }
@@ -750,13 +756,14 @@ export class BuildMenu extends LitElement implements Controller {
   }
 
   private refresh() {
-    this.game
+    const query = this.game
       .myPlayer()
       ?.buildables(this.clickedTile, BuildMenus.types)
       .then((buildables) => {
         this.playerBuildables = buildables;
         this.requestUpdate();
       });
+    if (query) this.buildablesPoll.run(query);
 
     // remove disabled buildings from the buildtable
     this.filteredBuildTable = this.getBuildableUnits();

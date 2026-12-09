@@ -2073,6 +2073,8 @@
     "left_click_menu": "Left Click Menu",
     "lobby_id_visibility_desc": "Hide Lobby ID in private lobby creation",
     "lobby_id_visibility_label": "Hidden Lobby IDs",
+    "low_end_mode_desc": "For weak PCs: lower resolution, at most 30 frames a second, no effects. Takes effect in the next game.",
+    "low_end_mode_label": "Performance mode",
     "menu_shortcuts": "Menu Shortcuts",
     "move_down": "Move Camera Down",
     "move_down_desc": "Move the camera downward",

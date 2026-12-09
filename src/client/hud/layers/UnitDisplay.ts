@@ -25,6 +25,7 @@ import {
   SHIP_TYPES,
   SHIPS,
 } from "../BuildTabs";
+import { WorkerPoll } from "../WorkerPoll";
 const cityIcon = assetUrl("images/CityIconWhite.svg");
 const factoryIcon = assetUrl("images/FactoryIconWhite.svg");
 const goldCoinIcon = assetUrl("images/GoldCoinIcon.svg");
@@ -200,12 +201,21 @@ export class UnitDisplay extends LitElement implements Controller {
     return this.canBuild(entry.type, this.shipCost(entry));
   }
 
+  // Asks the worker at most every 250 ms and never twice at once: a slow
+  // worker (weak PC) otherwise gets a query queued on every tick, ahead of
+  // the game turns it should be simulating.
+  private buildablesPoll = new WorkerPoll(250);
+
   tick() {
     const player = this.game?.myPlayer();
     if (!player) return;
-    player.buildables(undefined, BuildMenus.types).then((buildables) => {
-      this.playerBuildables = buildables;
-    });
+    if (this.buildablesPoll.due()) {
+      this.buildablesPoll.run(
+        player.buildables(undefined, BuildMenus.types).then((buildables) => {
+          this.playerBuildables = buildables;
+        }),
+      );
+    }
     this._cities = player.totalUnitLevels(UnitType.City);
     this._missileSilo = player.totalUnitLevels(UnitType.MissileSilo);
     this._port = player.totalUnitLevels(UnitType.Port);

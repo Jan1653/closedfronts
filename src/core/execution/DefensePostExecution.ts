@@ -45,6 +45,9 @@ export class DefensePostExecution implements Execution {
 
   // Capture up to defensePostGrenadesPerBurst(level) of the nearest enemy tiles
   // within the post's (level-scaled) range. Own and allied tiles are never hit.
+  private scanOrder: TileRef[] | null = null;
+  private scanRange = -1;
+
   private fireBarrage(): void {
     const owner = this.post.owner();
     const level = this.post.level();
@@ -52,10 +55,23 @@ export class DefensePostExecution implements Execution {
     const perBurst = this.mg.config().defensePostGrenadesPerBurst(level);
     const postTile = this.post.tile();
 
+    // The tiles a post looks at, in the order it looks at them, depend only
+    // on where it stands and its range — so work them out once. Rebuilding
+    // the whole diamond (up to 7000 tiles) on every shot was a third of the
+    // simulation's time in a late game. Same tiles, same order as before.
+    if (this.scanOrder === null || this.scanRange !== range) {
+      const order: TileRef[] = [];
+      for (const t of this.mg.bfs(postTile, manhattanDistFN(postTile, range))) {
+        if (order.length >= MAX_SCAN) break;
+        order.push(t);
+      }
+      this.scanOrder = order;
+      this.scanRange = range;
+    }
+
     const targets: TileRef[] = [];
-    let scanned = 0;
-    for (const t of this.mg.bfs(postTile, manhattanDistFN(postTile, range))) {
-      if (++scanned > MAX_SCAN || targets.length >= perBurst) break;
+    for (const t of this.scanOrder) {
+      if (targets.length >= perBurst) break;
       // Only conquerable land (conquer() throws on water / impassable).
       if (!this.mg.isLand(t) || this.mg.isImpassable(t)) continue;
       const tileOwner = this.mg.owner(t);

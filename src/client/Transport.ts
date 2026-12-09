@@ -564,13 +564,16 @@ export class Transport {
     } satisfies ClientJoinMessage);
   }
 
-  async rejoinGame(lastTurn: number) {
+  // `snapshot`: the client can start from a snapshot of the game instead of
+  // replaying every turn (the server decides whether one is worth it).
+  async rejoinGame(lastTurn: number, snapshot = false) {
     this.sendMsg({
       type: "rejoin",
       gameID: this.lobbyConfig.gameID,
       // Note: clientID is not sent - server looks it up from persistentID in token
       lastTurn: lastTurn,
       token: await getPlayToken(),
+      ...(snapshot ? { snapshot: true } : {}),
     } satisfies ClientRejoinMessage);
   }
 

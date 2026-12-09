@@ -38,6 +38,10 @@ import {
 } from "./game/TerrainMapLoader";
 import { PseudoRandom } from "./PseudoRandom";
 import { ClientID, GameStartInfo, Turn } from "./Schemas";
+import {
+  decodeGameSnapshot,
+  encodeGameSnapshot,
+} from "./snapshot/GameSnapshot";
 import { simpleHash } from "./Util";
 
 export async function createGameRunner(
@@ -120,6 +124,9 @@ export async function createGameRunner(
  */
 const NAME_PLACEMENT_SKIP_BACKLOG = 8;
 
+// Every player's name is re-placed once in this many ticks.
+const NAME_PLACEMENT_PERIOD = 30;
+
 export class GameRunner {
   private turns: Turn[] = [];
   private currTurn = 0;
@@ -128,6 +135,7 @@ export class GameRunner {
   private playerViewData: Record<PlayerID, NameViewData> = {};
   /** A placement pass was skipped while catching up and still owes a redo. */
   private namePlacementsDeferred = false;
+  private namePlacementCursor = 0;
 
   constructor(
     public game: Game,
@@ -238,17 +246,36 @@ export class GameRunner {
     // nothing (see ClientGameRunner), so every placement computed on the way
     // through is discarded unseen. Skip them while behind and do a single
     // pass once we are level again.
-    const placementsDue =
-      spawnJustEnded || this.game.ticks() < 3 || this.game.ticks() % 30 === 0;
+    // Every player is re-placed once per NAME_PLACEMENT_PERIOD ticks — but a
+    // slice per tick rather than all of them on one tick, which was a
+    // recurring hitch every three seconds on a slow machine. Only the slice
+    // goes to the view; it merges it into what it has.
+    const fullPass =
+      spawnJustEnded || this.game.ticks() < 3 || this.namePlacementsDeferred;
     const behind = (pendingTurns ?? 0) > NAME_PLACEMENT_SKIP_BACKLOG;
-    if (placementsDue && behind) {
+    let nameViewData: Record<PlayerID, NameViewData> | undefined;
+    if (behind) {
       this.namePlacementsDeferred = true;
-    } else if (placementsDue || this.namePlacementsDeferred) {
+    } else if (fullPass) {
       this.namePlacementsDeferred = false;
       for (const p of this.game.players()) {
         this.playerViewData[p.id()] = placeName(this.game, p);
       }
       viewDataChanged = true;
+    } else {
+      const players = this.game.players();
+      const count = Math.ceil(players.length / NAME_PLACEMENT_PERIOD);
+      if (count > 0) {
+        nameViewData = {};
+        for (let i = 0; i < count; i++) {
+          this.namePlacementCursor =
+            (this.namePlacementCursor + 1) % players.length;
+          const p = players[this.namePlacementCursor];
+          const data = placeName(this.game, p);
+          this.playerViewData[p.id()] = data;
+          nameViewData[p.id()] = data;
+        }
+      }
     }
 
     const packedTileUpdates = this.game.drainPackedTileUpdates();
@@ -263,12 +290,51 @@ export class GameRunner {
       ...(packedPlayerUpdates ? { packedPlayerUpdates } : {}),
       ...(packedAttackUpdates ? { packedAttackUpdates } : {}),
       updates: updates,
-      ...(viewDataChanged ? { playerNameViewData: this.playerViewData } : {}),
+      ...(viewDataChanged
+        ? { playerNameViewData: this.playerViewData }
+        : nameViewData !== undefined
+          ? { playerNameViewData: nameViewData }
+          : {}),
       tickExecutionDuration: tickExecutionDuration,
       pendingTurns: pendingTurns ?? 0,
     });
     this.isExecuting = false;
     return true;
+  }
+
+  /**
+   * The whole simulation as bytes, between two ticks. A player joining late
+   * starts from this instead of re-simulating the game from the first tick.
+   */
+  public createSnapshot(): Uint8Array {
+    if (this.isExecuting) {
+      throw new Error("cannot snapshot in the middle of a tick");
+    }
+    return encodeGameSnapshot({
+      game: this.game,
+      executorRandom: this.execManager.randomState(),
+    });
+  }
+
+  /**
+   * Replaces this runner's game with the one in `bytes`, which must come from
+   * a game started with the same settings and the same build. Returns the
+   * tick the snapshot was taken at; the turns to add next are the ones after
+   * it.
+   */
+  public restoreSnapshot(bytes: Uint8Array): number {
+    // The runner's own game is still untouched: its map is the pristine one
+    // to compare the restored map against.
+    const pristine = this.game.map();
+    const state = decodeGameSnapshot(bytes, this.game.config());
+    this.game = state.game;
+    this.game.resyncViews(pristine);
+    this.execManager.useGame(state.game, state.executorRandom);
+    this.turns = [];
+    this.currTurn = 0;
+    this.playerViewData = {};
+    this.namePlacementsDeferred = true;
+    return state.tick;
   }
 
   public pendingTurns(): number {

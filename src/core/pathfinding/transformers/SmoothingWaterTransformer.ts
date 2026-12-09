@@ -22,17 +22,25 @@ export class SmoothingWaterTransformer implements PathFinder<TileRef> {
   private readonly mapWidth: number;
   private readonly localAStar: AStarWaterBounded;
   private readonly terrain: Uint8Array;
-  private readonly isTraversable: (tile: TileRef) => boolean;
+  // Null means "water", the default. Kept as data rather than a default
+  // closure, so a game snapshot can copy the transformer.
+  private readonly customTraversable: ((tile: TileRef) => boolean) | null;
 
   constructor(
     private inner: PathFinder<TileRef>,
     private map: GameMap,
-    isTraversable: (tile: TileRef) => boolean = (t) => map.isWater(t),
+    isTraversable: ((tile: TileRef) => boolean) | null = null,
   ) {
     this.mapWidth = map.width();
     this.localAStar = new AStarWaterBounded(map, LOCAL_ASTAR_MAX_AREA);
     this.terrain = (map as any).terrain as Uint8Array;
-    this.isTraversable = isTraversable;
+    this.customTraversable = isTraversable;
+  }
+
+  private isTraversable(tile: TileRef): boolean {
+    return this.customTraversable === null
+      ? this.map.isWater(tile)
+      : this.customTraversable(tile);
   }
 
   findPath(from: TileRef | TileRef[], to: TileRef): TileRef[] | null {

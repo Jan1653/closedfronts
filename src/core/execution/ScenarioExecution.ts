@@ -805,7 +805,7 @@ export class ScenarioExecution implements Execution {
  * A passive horde (an infected zone) never marches: it holds its ground and
  * leaves the spreading to the infection.
  */
-class HordeExecution implements Execution {
+export class HordeExecution implements Execution {
   private mg: Game;
   private active = true;
   private readonly offset: number;

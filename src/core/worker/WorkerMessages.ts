@@ -29,7 +29,11 @@ export type WorkerMessageType =
   | "attack_clustered_positions_result"
   | "transport_ship_spawn"
   | "transport_ship_spawn_result"
-  | "instant_catch_up";
+  | "instant_catch_up"
+  | "create_snapshot"
+  | "create_snapshot_result"
+  | "restore_snapshot"
+  | "restore_snapshot_result";
 
 // Base interface for all messages
 interface BaseWorkerMessage {
@@ -149,6 +153,34 @@ export interface InstantCatchUpMessage extends BaseWorkerMessage {
   type: "instant_catch_up";
 }
 
+/**
+ * Late join: the whole game as gzip-compressed bytes (see GameSnapshot), from
+ * a client that is up to date. The worker compresses it itself so the main
+ * thread stays free.
+ */
+export interface CreateSnapshotMessage extends BaseWorkerMessage {
+  type: "create_snapshot";
+}
+
+export interface CreateSnapshotResultMessage extends BaseWorkerMessage {
+  type: "create_snapshot_result";
+  tick: number;
+  data: ArrayBuffer | null; // null when it failed
+  error?: string;
+}
+
+// Replaces the freshly initialised game with a snapshot (gzip bytes).
+export interface RestoreSnapshotMessage extends BaseWorkerMessage {
+  type: "restore_snapshot";
+  data: ArrayBuffer;
+}
+
+export interface RestoreSnapshotResultMessage extends BaseWorkerMessage {
+  type: "restore_snapshot_result";
+  tick: number | null; // null when it failed
+  error?: string;
+}
+
 // Union types for type safety
 export type MainThreadMessage =
   | InitMessage
@@ -159,7 +191,9 @@ export type MainThreadMessage =
   | PlayerBorderTilesMessage
   | AttackClusteredPositionsMessage
   | TransportShipSpawnMessage
-  | InstantCatchUpMessage;
+  | InstantCatchUpMessage
+  | CreateSnapshotMessage
+  | RestoreSnapshotMessage;
 
 // Message send from worker
 export type WorkerMessage =
@@ -172,4 +206,6 @@ export type WorkerMessage =
   | PlayerProfileResultMessage
   | PlayerBorderTilesResultMessage
   | AttackClusteredPositionsResultMessage
-  | TransportShipSpawnResultMessage;
+  | TransportShipSpawnResultMessage
+  | CreateSnapshotResultMessage
+  | RestoreSnapshotResultMessage;

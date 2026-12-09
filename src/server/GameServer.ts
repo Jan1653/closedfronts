@@ -1,4 +1,4 @@
-import { createHash } from "crypto";
+import { createHash, randomBytes } from "crypto";
 import ipAnonymize from "ip-anonymize";
 import { Logger } from "winston";
 import WebSocket from "ws";
@@ -27,6 +27,7 @@ import {
   ServerJoinRequestMessage,
   ServerLobbyInfoMessage,
   ServerPrestartMessageSchema,
+  ServerSnapshotRequestMessage,
   ServerStartGameMessage,
   ServerTurnMessage,
   StampedIntent,
@@ -89,6 +90,13 @@ function hostCheatsEnabled(hc: GameConfig["hostCheats"]): boolean {
   );
 }
 
+// Late join from a snapshot: only worth it once there is something to skip
+// (one minute of turns). A snapshot is reused for later joiners while it is
+// at most this many turns old; a donor gets this long to deliver.
+const SNAPSHOT_MIN_TURNS = 600;
+const SNAPSHOT_REUSE_TURNS = 600;
+const SNAPSHOT_REQUEST_TIMEOUT_MS = 12_000;
+
 export class GameServer {
   private sentDesyncMessageClients = new Set<ClientID>();
 
@@ -105,6 +113,22 @@ export class GameServer {
   private disconnectedTimeout = 1 * 30 * 1000; // 30 seconds
 
   private turns: Turn[] = [];
+
+  // ── Late join from a snapshot ────────────────────────────────────────────
+  // The most recent snapshot a client uploaded, and the request in flight.
+  // Joiners wait in `snapshotWaiters` until one arrives or the request times
+  // out; then they get the usual full replay instead.
+  private snapshot: {
+    id: string;
+    tick: number;
+    bytes: Buffer;
+  } | null = null;
+  private snapshotRequest: {
+    id: string;
+    donorID: ClientID;
+    timer: ReturnType<typeof setTimeout>;
+  } | null = null;
+  private snapshotWaiters: Client[] = [];
   private intents: StampedIntent[] = [];
   public activeClients: Client[] = [];
   private allClients: Map<ClientID, Client> = new Map();
@@ -891,7 +915,15 @@ export class GameServer {
           case "rejoin": {
             // Client is already connected, no auth required, send start game message if game has started
             if (this._hasStarted) {
-              this.sendStartGameMsg(client.ws, clientMsg.lastTurn);
+              if (
+                clientMsg.lastTurn === 0 &&
+                clientMsg.snapshot === true &&
+                this.turns.length >= SNAPSHOT_MIN_TURNS
+              ) {
+                this.startFromSnapshot(client);
+              } else {
+                this.sendStartGameMsg(client.ws, clientMsg.lastTurn);
+              }
             }
             break;
           }
@@ -1366,7 +1398,108 @@ export class GameServer {
     };
   }
 
-  private sendStartGameMsg(ws: WebSocket, lastTurn: number) {
+  /**
+   * Starts a late joiner from a snapshot of the game instead of making them
+   * re-simulate every turn since the start. Uses the last snapshot if it is
+   * recent, otherwise asks an up-to-date player for one. Whatever goes wrong,
+   * the joiner falls back to the full replay.
+   */
+  private startFromSnapshot(joiner: Client): void {
+    if (
+      this.snapshot !== null &&
+      this.turns.length - this.snapshot.tick <= SNAPSHOT_REUSE_TURNS
+    ) {
+      this.sendStartGameMsg(joiner.ws, this.snapshot.tick, this.snapshot);
+      return;
+    }
+    if (!this.snapshotWaiters.includes(joiner)) {
+      this.snapshotWaiters.push(joiner);
+    }
+    if (this.snapshotRequest !== null) return;
+
+    const now = Date.now();
+    const donor = this.activeClients.find(
+      (c) =>
+        !this.snapshotWaiters.includes(c) &&
+        c.ws.readyState === WebSocket.OPEN &&
+        now - c.lastPing < 15_000,
+    );
+    if (donor === undefined) {
+      this.flushSnapshotWaiters(null);
+      return;
+    }
+    // 24 random bytes are exactly 32 base64url characters.
+    const requestId = randomBytes(24)
+      .toString("base64url")
+      .replace(/[-_]/g, "x");
+    this.snapshotRequest = {
+      id: requestId,
+      donorID: donor.clientID,
+      timer: setTimeout(() => {
+        this.log.warn("snapshot request timed out, falling back to replay", {
+          donor: donor.clientID,
+        });
+        this.snapshotRequest = null;
+        this.flushSnapshotWaiters(null);
+      }, SNAPSHOT_REQUEST_TIMEOUT_MS),
+    };
+    donor.ws.send(
+      JSON.stringify({
+        type: "snapshot_request",
+        requestId,
+      } satisfies ServerSnapshotRequestMessage),
+    );
+  }
+
+  private flushSnapshotWaiters(snapshot: typeof this.snapshot): void {
+    const waiters = this.snapshotWaiters;
+    this.snapshotWaiters = [];
+    for (const c of waiters) {
+      if (c.ws.readyState !== WebSocket.OPEN) continue;
+      if (snapshot === null) this.sendStartGameMsg(c.ws, 0);
+      else this.sendStartGameMsg(c.ws, snapshot.tick, snapshot);
+    }
+  }
+
+  /**
+   * A donor's upload. Accepted only for the request in flight and only for a
+   * tick the game has actually reached. Returns false when refused.
+   */
+  public acceptSnapshot(
+    requestId: string,
+    tick: number,
+    bytes: Buffer,
+  ): boolean {
+    const req = this.snapshotRequest;
+    if (req === null || req.id !== requestId) return false;
+    if (!Number.isInteger(tick) || tick <= 0 || tick > this.turns.length) {
+      return false;
+    }
+    clearTimeout(req.timer);
+    this.snapshotRequest = null;
+    this.snapshot = { id: requestId, tick, bytes };
+    this.log.info("snapshot received", {
+      donor: req.donorID,
+      tick,
+      bytes: bytes.length,
+      waiters: this.snapshotWaiters.length,
+    });
+    this.flushSnapshotWaiters(this.snapshot);
+    return true;
+  }
+
+  // The stored snapshot, for the joiner who was given its id.
+  public snapshotBytes(id: string): Buffer | null {
+    return this.snapshot !== null && this.snapshot.id === id
+      ? this.snapshot.bytes
+      : null;
+  }
+
+  private sendStartGameMsg(
+    ws: WebSocket,
+    lastTurn: number,
+    snapshot?: { id: string; tick: number },
+  ) {
     // Find which client this websocket belongs to
     const client = this.activeClients.find((c) => c.ws === ws);
     if (!client) {
@@ -1395,6 +1528,9 @@ export class GameServer {
           gameStartInfo: this.startInfoFor(client.clientID),
           lobbyCreatedAt: this.createdAt,
           myClientID: client.clientID,
+          ...(snapshot !== undefined
+            ? { snapshot: { tick: snapshot.tick, id: snapshot.id } }
+            : {}),
         } satisfies ServerStartGameMessage),
       );
     } catch (error) {

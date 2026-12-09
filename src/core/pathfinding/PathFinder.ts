@@ -57,9 +57,8 @@ function buildWaterChain(game: Game): PathFinder<TileRef> {
       .build();
   }
 
-  const componentCheckFn = (t: TileRef) => graph.getComponentId(t);
   return PathFinderBuilder.create(hpa)
-    .wrap((pf) => new ComponentCheckTransformer(pf, componentCheckFn))
+    .wrap((pf) => new ComponentCheckTransformer(pf, graph))
     .wrap((pf) => new SmoothingWaterTransformer(pf, miniMap))
     .wrap((pf) => new ShoreCoercingTransformer(pf, miniMap))
     .wrap((pf) => new MiniMapTransformer(pf, game.map(), miniMap))
@@ -106,18 +105,17 @@ export class PathFinding {
   static Stations(game: Game): SteppingPathFinder<TrainStation> {
     const pf = new StationPathFinder(game);
 
-    return PathFinderBuilder.create(pf).buildWithStepper({
-      equals: (a, b) => a.id === b.id,
-      distance: (a, b) => game.manhattanDist(a.tile(), b.tile()),
-    });
+    return PathFinderBuilder.create(pf).buildWithStepper(
+      new StationStepperConfig(game),
+    );
   }
 
   static Air(game: Game): SteppingPathFinder<TileRef> {
     const pf = new AirPathFinder(game);
 
-    return PathFinderBuilder.create(pf).buildWithStepper({
-      equals: (a, b) => a === b,
-    });
+    return PathFinderBuilder.create(pf).buildWithStepper(
+      new IdentityStepperConfig(),
+    );
   }
 }
 
@@ -219,16 +217,48 @@ export class WaterPathFinder implements SteppingPathFinder<TileRef> {
   }
 }
 
-function tileStepperConfig(game: Game): StepperConfig<TileRef> {
-  return {
-    equals: (a, b) => a === b,
-    distance: (a, b) => game.manhattanDist(a, b),
-    preCheck: (from, to) =>
-      typeof from !== "number" ||
+// Stepper configs are classes rather than objects of closures: units keep
+// their stepper for a whole journey, and a game snapshot can copy a class
+// instance but not a closure.
+export class TileStepperConfig implements StepperConfig<TileRef> {
+  constructor(private readonly game: Game) {}
+
+  equals(a: TileRef, b: TileRef): boolean {
+    return a === b;
+  }
+
+  distance(a: TileRef, b: TileRef): number {
+    return this.game.manhattanDist(a, b);
+  }
+
+  preCheck(from: TileRef, to: TileRef): PathResult<TileRef> | null {
+    return typeof from !== "number" ||
       typeof to !== "number" ||
-      !game.isValidRef(from) ||
-      !game.isValidRef(to)
-        ? { status: PathStatus.NOT_FOUND }
-        : null,
-  };
+      !this.game.isValidRef(from) ||
+      !this.game.isValidRef(to)
+      ? { status: PathStatus.NOT_FOUND }
+      : null;
+  }
+}
+
+export class StationStepperConfig implements StepperConfig<TrainStation> {
+  constructor(private readonly game: Game) {}
+
+  equals(a: TrainStation, b: TrainStation): boolean {
+    return a.id === b.id;
+  }
+
+  distance(a: TrainStation, b: TrainStation): number {
+    return this.game.manhattanDist(a.tile(), b.tile());
+  }
+}
+
+export class IdentityStepperConfig implements StepperConfig<TileRef> {
+  equals(a: TileRef, b: TileRef): boolean {
+    return a === b;
+  }
+}
+
+function tileStepperConfig(game: Game): StepperConfig<TileRef> {
+  return new TileStepperConfig(game);
 }

@@ -11,8 +11,16 @@ import { PathFinder } from "../types";
 export class ComponentCheckTransformer<T> implements PathFinder<T> {
   constructor(
     private inner: PathFinder<T>,
-    private getComponent: (t: T) => number,
+    // The game passes the water graph itself rather than a callback: a game
+    // snapshot can copy an object but not a closure. Callbacks still work.
+    private components: ((t: T) => number) | { getComponentId(t: T): number },
   ) {}
+
+  private getComponent(t: T): number {
+    return typeof this.components === "function"
+      ? this.components(t)
+      : this.components.getComponentId(t);
+  }
 
   findPath(from: T | T[], to: T): T[] | null {
     const toComponent = this.getComponent(to);

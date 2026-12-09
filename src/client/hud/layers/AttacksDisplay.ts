@@ -23,6 +23,7 @@ import {
 import { UIState } from "../../UIState";
 import { renderTroops, translateText } from "../../Utils";
 import { GameView, PlayerView, UnitView } from "../../view";
+import { lowEndMode } from "../LowEndMode";
 import { getColoredSprite } from "../SpriteLoader";
 const soldierIcon = assetUrl("images/SoldierIcon.svg");
 const swordIcon = assetUrl("images/SwordIcon.svg");
@@ -48,6 +49,11 @@ export class AttacksDisplay extends LitElement implements Controller {
   }
 
   init() {}
+
+  // Performance mode refreshes this panel four times a second, not ten.
+  getTickIntervalMs() {
+    return lowEndMode() ? 250 : 0;
+  }
 
   tick() {
     this.active = true;

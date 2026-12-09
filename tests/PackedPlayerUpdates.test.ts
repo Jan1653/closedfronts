@@ -104,22 +104,28 @@ describe("GameRunner payload cadence", () => {
     };
   });
 
-  test("playerNameViewData is attached only on placement-rebuild ticks", () => {
+  test("names are re-placed a slice of players per tick, all within 30 ticks", () => {
     tick(); // 1
     tick(); // 2
     game.endSpawnPhase();
     for (let t = 3; t <= 61; t++) tick();
 
-    // ticks < 3 always rebuild; every 30th tick rebuilds; everything else
-    // omits the record. (The in-tick spawn-end rebuild also sets the flag,
-    // but ending the spawn phase between ticks doesn't exercise it here.)
-    expect(byTick.get(1)!.playerNameViewData).toBeDefined();
-    expect(byTick.get(2)!.playerNameViewData).toBeDefined();
-    expect(byTick.get(4)!.playerNameViewData).toBeUndefined();
-    expect(byTick.get(29)!.playerNameViewData).toBeUndefined();
-    expect(byTick.get(30)!.playerNameViewData).toBeDefined();
-    expect(byTick.get(31)!.playerNameViewData).toBeUndefined();
-    expect(byTick.get(60)!.playerNameViewData).toBeDefined();
+    // The first ticks place everyone; after that each tick carries only the
+    // slice it re-placed, and every player comes round once per 30 ticks.
+    // (Spreading it out removed a hitch every three seconds.)
+    const players = game.players().map((p) => p.id());
+    expect(Object.keys(byTick.get(1)!.playerNameViewData!).sort()).toEqual(
+      [...players].sort(),
+    );
+    const perTick = Math.ceil(players.length / 30);
+    const seen = new Set<string>();
+    for (let t = 10; t < 40; t++) {
+      const slice = byTick.get(t)!.playerNameViewData;
+      expect(slice).toBeDefined();
+      expect(Object.keys(slice!).length).toBe(perTick);
+      for (const id of Object.keys(slice!)) seen.add(id);
+    }
+    expect([...seen].sort()).toEqual([...players].sort());
   });
 
   test("stat churn arrives as packedPlayerUpdates quads on the view data", () => {

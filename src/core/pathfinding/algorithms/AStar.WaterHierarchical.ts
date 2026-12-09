@@ -398,7 +398,7 @@ export class AStarWaterHierarchical implements PathFinder<number> {
 
 // Helper class for resolving tiles to abstract nodes
 // Assumes tiles are already water and component-filtered (by transformer pipeline)
-class SourceResolver {
+export class SourceResolver {
   constructor(
     private map: GameMap,
     private graph: AbstractGraph,

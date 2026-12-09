@@ -131,13 +131,17 @@ export type ServerMessage =
   | ServerPrestartMessage
   | ServerErrorMessage
   | ServerLobbyInfoMessage
-  | ServerJoinRequestMessage;
+  | ServerJoinRequestMessage
+  | ServerSnapshotRequestMessage;
 
 export type ServerTurnMessage = z.infer<typeof ServerTurnMessageSchema>;
 export type ServerStartGameMessage = z.infer<
   typeof ServerStartGameMessageSchema
 >;
 export type ServerPingMessage = z.infer<typeof ServerPingMessageSchema>;
+export type ServerSnapshotRequestMessage = z.infer<
+  typeof ServerSnapshotRequestSchema
+>;
 export type ServerDesyncMessage = z.infer<typeof ServerDesyncSchema>;
 export type ServerPrestartMessage = z.infer<typeof ServerPrestartMessageSchema>;
 export type ServerErrorMessage = z.infer<typeof ServerErrorSchema>;
@@ -491,6 +495,8 @@ export const isValidGameID = (value: string): boolean =>
   GAME_ID_REGEX.test(value);
 
 export const ID = z.string().regex(GAME_ID_REGEX);
+// Unguessable key for uploading or fetching a game snapshot.
+export const SnapshotKey = z.string().regex(/^[A-Za-z0-9]{32}$/);
 
 export const AllPlayersStatsSchema = z.record(ID, PlayerStatsSchema);
 
@@ -913,6 +919,19 @@ export const ServerStartGameMessageSchema = z.object({
   // The clientID assigned to this connection by the server.
   // Absent for replays where the viewer has no player identity.
   myClientID: ID.optional(),
+  // Late join from a snapshot: restore the game as it was at `tick`, fetched
+  // from the worker's snapshot route under `id`; `turns` then start at that
+  // tick instead of at 0.
+  snapshot: z
+    .object({ tick: z.number().int().nonnegative(), id: SnapshotKey })
+    .optional(),
+});
+
+// Asks a client whose game is up to date for a snapshot of it, to hand to a
+// player joining late. The client uploads it under `requestId`.
+export const ServerSnapshotRequestSchema = z.object({
+  type: z.literal("snapshot_request"),
+  requestId: SnapshotKey,
 });
 
 export const ServerDesyncSchema = z.object({
@@ -967,6 +986,7 @@ export const ServerMessageSchema = z.discriminatedUnion("type", [
   ServerErrorSchema,
   ServerLobbyInfoMessageSchema,
   ServerJoinRequestMessageSchema,
+  ServerSnapshotRequestSchema,
 ]);
 
 //
@@ -1045,6 +1065,8 @@ export const ClientRejoinMessageSchema = z.object({
   // Note: clientID is NOT sent - server looks it up from persistentID in token
   lastTurn: z.number(),
   token: TokenSchema,
+  // The client can start from a snapshot instead of replaying every turn.
+  snapshot: z.boolean().optional(),
 });
 
 /**

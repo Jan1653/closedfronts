@@ -114,6 +114,20 @@ async function drain(): Promise<void> {
 let tickUpdateSink: ((gu: GameUpdateViewData | ErrorUpdate) => void) | null =
   null;
 
+async function gzip(bytes: Uint8Array): Promise<ArrayBuffer> {
+  const stream = new Blob([bytes as BlobPart])
+    .stream()
+    .pipeThrough(new CompressionStream("gzip"));
+  return new Response(stream).arrayBuffer();
+}
+
+async function gunzip(data: ArrayBuffer): Promise<Uint8Array> {
+  const stream = new Blob([data])
+    .stream()
+    .pipeThrough(new DecompressionStream("gzip"));
+  return new Uint8Array(await new Response(stream).arrayBuffer());
+}
+
 function gameUpdate(gu: GameUpdateViewData | ErrorUpdate) {
   tickUpdateSink?.(gu);
 }
@@ -191,6 +205,55 @@ ctx.addEventListener("message", async (e: MessageEvent<MainThreadMessage>) => {
         throw error;
       }
       break;
+
+    case "create_snapshot": {
+      try {
+        const gr = await gameRunner!;
+        const tick = gr.game.ticks();
+        const data = await gzip(gr.createSnapshot());
+        ctx.postMessage(
+          {
+            type: "create_snapshot_result",
+            id: message.id,
+            tick,
+            data,
+          } as WorkerMessage,
+          [data],
+        );
+      } catch (error) {
+        console.error("snapshot failed:", error);
+        sendMessage({
+          type: "create_snapshot_result",
+          id: message.id,
+          tick: 0,
+          data: null,
+          error: String(error),
+        } as WorkerMessage);
+      }
+      break;
+    }
+
+    case "restore_snapshot": {
+      try {
+        const gr = await gameRunner!;
+        const bytes = await gunzip(message.data);
+        const tick = gr.restoreSnapshot(bytes);
+        sendMessage({
+          type: "restore_snapshot_result",
+          id: message.id,
+          tick,
+        } as WorkerMessage);
+      } catch (error) {
+        console.error("restoring the snapshot failed:", error);
+        sendMessage({
+          type: "restore_snapshot_result",
+          id: message.id,
+          tick: null,
+          error: String(error),
+        } as WorkerMessage);
+      }
+      break;
+    }
 
     case "instant_catch_up":
       // Arm the fast drain and kick one off right away — the player is staring

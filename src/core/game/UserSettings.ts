@@ -162,6 +162,16 @@ export class UserSettings {
     return this.getBool("settings.emojis", true);
   }
 
+  // Performance mode for weak PCs: lower render resolution, a 30 fps cap, no
+  // effects and slower HUD refresh. Read when a game starts.
+  lowEndMode() {
+    return this.getBool("settings.lowEndMode", false);
+  }
+
+  toggleLowEndMode() {
+    this.setBool("settings.lowEndMode", !this.lowEndMode());
+  }
+
   performanceOverlay() {
     return this.getBool(PERFORMANCE_OVERLAY_KEY, false);
   }

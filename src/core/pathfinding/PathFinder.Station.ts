@@ -31,7 +31,7 @@ export class StationPathFinder implements PathFinder<TrainStation> {
   }
 }
 
-class StationGraphAdapter implements AStarAdapter {
+export class StationGraphAdapter implements AStarAdapter {
   constructor(
     private game: Game,
     private manager: StationManager,

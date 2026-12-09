@@ -1011,6 +1011,8 @@
     "water_toll_station": "Zollstation"
   },
   "user_setting": {
+    "low_end_mode_desc": "Für schwache PCs: niedrigere Auflösung, höchstens 30 Bilder pro Sekunde, keine Effekte. Wirkt ab der nächsten Partie.",
+    "low_end_mode_label": "Leistungsmodus",
     "alert_frame_desc": "Aktiviere oder deaktiviere den Alarmrahmen. Wenn aktiviert, wird der Rahmen angezeigt, wenn du verraten wirst oder einen Landangriff erleidest.",
     "alert_frame_label": "Warnrahmen",
     "ally_keybinds": "Verbündeten-Tastenbelegungen",

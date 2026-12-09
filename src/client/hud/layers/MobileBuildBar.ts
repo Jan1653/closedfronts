@@ -23,6 +23,7 @@ import {
   SHIP_TYPES as SHIP_SET,
   SHIPS,
 } from "../BuildTabs";
+import { WorkerPoll } from "../WorkerPoll";
 import { flattenedBuildTable } from "./BuildMenu";
 
 const goldCoinIcon = assetUrl("images/GoldCoinIcon.svg");
@@ -56,13 +57,22 @@ export class MobileBuildBar extends LitElement implements Controller {
     return this;
   }
 
+  // Asks the worker at most every 250 ms and never twice at once: a slow
+  // worker (weak PC) otherwise gets a query queued on every tick, ahead of
+  // the game turns it should be simulating.
+  private buildablesPoll = new WorkerPoll(250);
+
   tick() {
     const player = this.game?.myPlayer();
     if (!player) return;
-    player.buildables(undefined, BuildMenus.types).then((b) => {
-      this.playerBuildables = b;
-      this.requestUpdate();
-    });
+    if (this.buildablesPoll.due()) {
+      this.buildablesPoll.run(
+        player.buildables(undefined, BuildMenus.types).then((b) => {
+          this.playerBuildables = b;
+          this.requestUpdate();
+        }),
+      );
+    }
     // Keep the highlight in sync with the actual ghost (e.g. cleared after a
     // structure is placed, or by the cancel button).
     if (this.selected !== this.uiState.ghostStructure) {

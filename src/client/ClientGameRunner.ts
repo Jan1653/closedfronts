@@ -11,6 +11,7 @@ import {
   PlayerRecord,
   ServerJoinRequestMessage,
   ServerMessage,
+  Turn,
 } from "../core/Schemas";
 import { createPartialGameRecord, findClosestBy, replacer } from "../core/Util";
 import {
@@ -40,6 +41,7 @@ import {
 } from "../core/game/UserSettings";
 import { WorkerClient } from "../core/worker/WorkerClient";
 import { getPersistentID } from "./Auth";
+import { ClientEnv } from "./ClientEnv";
 import {
   AutoUpgradeEvent,
   DoBoatAttackEvent,
@@ -76,6 +78,7 @@ import {
 import { createCanvas } from "./Utils";
 import { WebGLFrameBuilder } from "./WebGLFrameBuilder";
 import { createRenderer, GameRenderer } from "./hud/GameRenderer";
+import { lowEndMode } from "./hud/LowEndMode";
 import {
   applyGraphicsOverrides,
   createRenderSettings,
@@ -88,10 +91,19 @@ import {
   showGLGate,
   trackGLInit,
 } from "./render/gl";
+import { setLowEndRendering } from "./render/gl/utils/Dpr";
 import { ALL_UNIT_TYPES, UnitState } from "./render/types";
 import { SoundManager } from "./sound/SoundManager";
 import { themeProvider } from "./theme/ThemeProvider";
 import { GameView, PlayerView } from "./view";
+
+// Snapshots travel gzip-compressed; the browser must be able to (de)compress.
+function snapshotsSupported(): boolean {
+  return (
+    typeof CompressionStream !== "undefined" &&
+    typeof DecompressionStream !== "undefined"
+  );
+}
 
 // The server sends some kick reasons as translation keys. Shown raw, they read
 // like "kick_reason.invalid_message" to the player.
@@ -517,9 +529,20 @@ function mountWebGLFrameLoop(
   // renderer's captured frame callback (which draws). One RAF = one
   // synchronized camera-update + WebGL render.
   let rafId: number | null = null;
-  const driveFrame = (): void => {
-    syncCamera();
+  // Performance mode draws at most 30 frames a second — except while the
+  // camera moves, so panning and zooming stay smooth.
+  const frameBudgetMs = lowEndMode() ? 33 : 0;
+  let lastFrameAt = 0;
+  let lastCamera = "";
+  const driveFrame = (now: number): void => {
     rafId = requestAnimationFrame(driveFrame);
+    if (frameBudgetMs > 0) {
+      const camera = `${transformHandler.offsetX},${transformHandler.offsetY},${transformHandler.scale}`;
+      if (camera === lastCamera && now - lastFrameAt < frameBudgetMs) return;
+      lastCamera = camera;
+      lastFrameAt = now;
+    }
+    syncCamera();
   };
   rafId = requestAnimationFrame(driveFrame);
 
@@ -635,9 +658,18 @@ async function createClientGame(
     // renderer is built with the final values — no construct-with-defaults,
     // re-apply-overrides dance, and texture-baking passes (terrain) get the
     // right colors on the first build.
+    const lowEnd = userSettings.lowEndMode();
+    setLowEndRendering(lowEnd);
     const resolveRenderSettings = (): RenderSettings => {
       const settings = createRenderSettings();
       applyGraphicsOverrides(settings, userSettings.graphicsOverrides());
+      if (lowEnd) {
+        // Performance mode: the expensive full-screen passes stay off.
+        settings.passEnabled.fx = false;
+        settings.passEnabled.falloutBloom = false;
+        settings.passEnabled.falloutLight = false;
+        settings.lighting.enabled = false;
+      }
       return settings;
     };
 
@@ -1025,20 +1057,15 @@ export class ClientGameRunner {
           goToPlayer();
         }
 
-        for (const turn of message.turns) {
-          if (turn.turnNumber < this.turnsSeen) {
-            continue;
-          }
-          while (turn.turnNumber - 1 > this.turnsSeen) {
-            this.worker.sendTurn({
-              turnNumber: this.turnsSeen,
-              intents: [],
-            });
-            this.turnsSeen++;
-          }
-          this.worker.sendTurn(turn);
-          this.turnsSeen++;
+        if (message.snapshot !== undefined && this.turnsSeen === 0) {
+          void this.startFromSnapshot(message.snapshot, message.turns);
+          return;
         }
+        this.acceptTurns(message.turns);
+      }
+      if (message.type === "snapshot_request") {
+        void this.donateSnapshot(message.requestId);
+        return;
       }
       if (message.type === "desync") {
         if (this.lobby.gameStartInfo === undefined) {
@@ -1084,6 +1111,11 @@ export class ClientGameRunner {
         }
         this.lastTickReceiveTime = now;
 
+        // While a snapshot is being restored, turns wait in line.
+        if (this.restoreQueue !== null) {
+          this.restoreQueue.push(message.turn);
+          return;
+        }
         if (this.turnsSeen !== message.turn.turnNumber) {
           console.error(
             `got wrong turn have turns ${this.turnsSeen}, received turn ${message.turn.turnNumber}`,
@@ -1106,8 +1138,102 @@ export class ClientGameRunner {
     };
     this.transport.updateCallback(onconnect, onmessage);
     console.log("sending join game");
-    // Rejoin game from the start so we don't miss any turns.
-    this.transport.rejoinGame(0);
+    // Rejoin game from the start so we don't miss any turns — or, late into
+    // a game, from a snapshot of it if the server has one for us.
+    this.transport.rejoinGame(0, snapshotsSupported() && !this.isReplay());
+  }
+
+  private isReplay(): boolean {
+    return this.lobby.gameRecord !== undefined;
+  }
+
+  // Turns in order from the server (or the start message); gaps are filled
+  // with empty turns, turns already seen are skipped.
+  private acceptTurns(turns: readonly Turn[]): void {
+    for (const turn of turns) {
+      if (turn.turnNumber < this.turnsSeen) {
+        continue;
+      }
+      while (turn.turnNumber - 1 > this.turnsSeen) {
+        this.worker.sendTurn({
+          turnNumber: this.turnsSeen,
+          intents: [],
+        });
+        this.turnsSeen++;
+      }
+      this.worker.sendTurn(turn);
+      this.turnsSeen++;
+    }
+  }
+
+  // Turns that arrive while a snapshot is being fetched and restored.
+  private restoreQueue: Turn[] | null = null;
+
+  /**
+   * Late join: fetch the snapshot the server named, restore it in the worker
+   * and carry on from its tick. If anything fails, ask for the whole game
+   * instead — slower, but it always works.
+   */
+  private async startFromSnapshot(
+    snapshot: { tick: number; id: string },
+    turns: readonly Turn[],
+  ): Promise<void> {
+    this.restoreQueue = [...turns];
+    const gameID = this.lobby.gameID;
+    try {
+      const res = await fetch(
+        `/${ClientEnv.workerPath(gameID)}/api/game/${gameID}/snapshot/${snapshot.id}`,
+        { cache: "no-store" },
+      );
+      if (!res.ok) throw new Error(`snapshot download failed: ${res.status}`);
+      const tick = await this.worker.restoreSnapshot(await res.arrayBuffer());
+      if (tick !== snapshot.tick) {
+        throw new Error(
+          `snapshot is for tick ${tick}, expected ${snapshot.tick}`,
+        );
+      }
+      console.log(`joined from a snapshot at tick ${tick}`);
+      this.turnsSeen = tick;
+      const queued = this.restoreQueue;
+      this.restoreQueue = null;
+      this.acceptTurns(queued);
+    } catch (e) {
+      console.error("joining from a snapshot failed, replaying the game", e);
+      this.restoreQueue = null;
+      // The worker may hold a half-restored game: start over with a fresh
+      // page load of the game would be cleanest, but the worker only
+      // replaces its game after a successful decode, so the original
+      // untouched game is still in place and a full replay is safe.
+      this.turnsSeen = 0;
+      this.transport.rejoinGame(0, false);
+    }
+  }
+
+  /**
+   * The server asks this client — which is up to date — for a snapshot to
+   * hand to a player joining late. Best effort: if it fails, the joiner
+   * simply replays the game.
+   */
+  private async donateSnapshot(requestId: string): Promise<void> {
+    if (!snapshotsSupported() || this.isReplay()) return;
+    const gameID = this.lobby.gameID;
+    try {
+      const { tick, data } = await this.worker.createSnapshot();
+      const res = await fetch(
+        `/${ClientEnv.workerPath(gameID)}/api/game/${gameID}/snapshot/${requestId}`,
+        {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/octet-stream",
+            "X-Snapshot-Tick": String(tick),
+          },
+          body: data,
+        },
+      );
+      if (!res.ok) console.warn(`snapshot upload refused: ${res.status}`);
+    } catch (e) {
+      console.warn("could not provide a snapshot", e);
+    }
   }
 
   public stop() {

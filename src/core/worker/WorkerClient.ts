@@ -139,6 +139,49 @@ export class WorkerClient {
     this.worker!.postMessage({ type: "instant_catch_up" });
   }
 
+  // The whole game, gzip-compressed, for a player joining late.
+  createSnapshot(): Promise<{ tick: number; data: ArrayBuffer }> {
+    return new Promise((resolve, reject) => {
+      if (!this.isInitialized) {
+        reject(new Error("Worker not initialized"));
+        return;
+      }
+      const messageId = generateID();
+      this.messageHandlers.set(messageId, (message) => {
+        if (message.type !== "create_snapshot_result") return;
+        if (message.data === null) {
+          reject(new Error(message.error ?? "snapshot failed"));
+        } else {
+          resolve({ tick: message.tick, data: message.data });
+        }
+      });
+      this.worker!.postMessage({ type: "create_snapshot", id: messageId });
+    });
+  }
+
+  // Replaces the game with a snapshot; resolves with its tick.
+  restoreSnapshot(data: ArrayBuffer): Promise<number> {
+    return new Promise((resolve, reject) => {
+      if (!this.isInitialized) {
+        reject(new Error("Worker not initialized"));
+        return;
+      }
+      const messageId = generateID();
+      this.messageHandlers.set(messageId, (message) => {
+        if (message.type !== "restore_snapshot_result") return;
+        if (message.tick === null) {
+          reject(new Error(message.error ?? "restore failed"));
+        } else {
+          resolve(message.tick);
+        }
+      });
+      this.worker!.postMessage(
+        { type: "restore_snapshot", id: messageId, data },
+        [data],
+      );
+    });
+  }
+
   playerProfile(playerID: number): Promise<PlayerProfile> {
     return new Promise((resolve, reject) => {
       if (!this.isInitialized) {

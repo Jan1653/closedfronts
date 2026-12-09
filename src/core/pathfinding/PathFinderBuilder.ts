@@ -13,6 +13,19 @@ type WrapFactory<T> = (pf: PathFinder<T>) => PathFinder<T>;
  *     .wrap((pf) => new AnotherTransformer(pf, deps))
  *     .build();
  */
+/**
+ * Times every search in a DebugSpan. A wrapper object rather than a patched
+ * findPath on the finder itself: a closure stored on an instance cannot be
+ * copied into a game snapshot.
+ */
+export class DebugSpanPathFinder<T> implements PathFinder<T> {
+  constructor(private readonly inner: PathFinder<T>) {}
+
+  findPath(from: T | T[], to: T): T[] | null {
+    return DebugSpan.wrap("findPath", () => this.inner.findPath(from, to));
+  }
+}
+
 export class PathFinderBuilder<T> {
   private wrappers: WrapFactory<T>[] = [];
 
@@ -33,12 +46,7 @@ export class PathFinderBuilder<T> {
       this.core as PathFinder<T>,
     );
 
-    const _findPath = pathFinder.findPath;
-    pathFinder.findPath = function (from: T | T[], to: T): T[] | null {
-      return DebugSpan.wrap("findPath", () => _findPath.call(this, from, to));
-    };
-
-    return pathFinder;
+    return new DebugSpanPathFinder(pathFinder);
   }
 
   /**

@@ -53,6 +53,17 @@ export class Executor {
     this.random = new PseudoRandom(simpleHash(gameID) + 1);
   }
 
+  // For game snapshots: the random generator travels with the game.
+  randomState(): PseudoRandom {
+    return this.random;
+  }
+
+  // After a snapshot was restored: work on the restored game from now on.
+  useGame(game: Game, random: PseudoRandom | null): void {
+    this.mg = game;
+    if (random !== null) this.random = random;
+  }
+
   createExecs(turn: Turn): Execution[] {
     return turn.intents.map((i) => this.createExec(i));
   }

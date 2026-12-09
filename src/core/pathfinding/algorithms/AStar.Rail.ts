@@ -19,7 +19,7 @@ export class AStarRail implements PathFinder<number> {
 }
 
 // Internal adapter
-class RailAdapter implements AStarAdapter {
+export class RailAdapter implements AStarAdapter {
   private readonly gameMap: GameMap;
   private readonly width: number;
   private readonly height: number;

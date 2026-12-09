@@ -110,6 +110,18 @@ export class GameImpl implements Game {
   private attackTroopsQuads: number[] = [];
   private motionPlanRecords: MotionPlanRecord[] = [];
   private planDrivenUnitIds = new Set<number>();
+  // The latest path of every unit that moves along one, so a client joining
+  // from a snapshot can be told where everything is heading.
+  private currentMotionPlans = new Map<number, MotionPlanRecord>();
+  // How many units of each type exist, kept in step with _unitMap.
+  private unitTypeCounts = new Map<UnitType, number>();
+
+  hasUnitOfType(type: UnitType): boolean {
+    return (this.unitTypeCounts.get(type) ?? 0) > 0;
+  }
+
+  // Set by resyncViews; the full view goes out with the next tick.
+  private pendingResync: GameMap | null = null;
   private unitGrid: UnitGrid;
   private _unitMap = new Map<number, Unit>();
 
@@ -654,6 +666,11 @@ export class GameImpl implements Game {
   executeNextTick(): GameUpdates {
     this.updates = createGameUpdatesMap();
     this.tileUpdatePairs.length = 0;
+    if (this.pendingResync !== null) {
+      const pristine = this.pendingResync;
+      this.pendingResync = null;
+      this.emitResync(pristine);
+    }
     this.execs.forEach((e) => {
       if (
         (!this.inSpawnPhase() || e.activeDuringSpawnPhase()) &&
@@ -739,15 +756,78 @@ export class GameImpl implements Game {
     switch (record.kind) {
       case "grid":
         this.planDrivenUnitIds.add(record.unitId);
+        this.currentMotionPlans.set(record.unitId, record);
         break;
       case "train":
         this.planDrivenUnitIds.add(record.engineUnitId);
         for (const unitId of record.carUnitIds) {
           this.planDrivenUnitIds.add(unitId);
         }
+        this.currentMotionPlans.set(record.engineUnitId, record);
         break;
     }
     this.motionPlanRecords.push(record);
+  }
+
+  /**
+   * After a snapshot was restored: queue everything a fresh client view needs
+   * to show this game — every tile that differs from the untouched map, every
+   * player and unit in full, the units' current paths, the railroads, and the
+   * game-wide state (spawn phase, pause, disaster). It all goes out with the
+   * next tick's updates. Touches only what is sent to the view, never the
+   * simulation.
+   */
+  resyncViews(pristine: GameMap): void {
+    for (const p of this.allPlayers()) {
+      // The next toUpdate is then a first emission: everything, not a diff.
+      (p as PlayerImpl).lastSentUpdate = undefined;
+    }
+    // The rest goes into the next tick's updates, which are only started
+    // (and cleared) at the beginning of that tick.
+    this.pendingResync = pristine;
+  }
+
+  private emitResync(pristine: GameMap): void {
+    const map = this._map;
+    const n = map.width() * map.height();
+    for (let t = 0; t < n; t++) {
+      if (
+        map.tileState(t) !== pristine.tileState(t) ||
+        map.terrainByte(t) !== pristine.terrainByte(t)
+      ) {
+        this.recordTileUpdate(t);
+      }
+    }
+    for (const u of this._unitMap.values()) {
+      this.addUpdate(u.toUpdate());
+    }
+    for (const plan of this.currentMotionPlans.values()) {
+      this.motionPlanRecords.push(plan);
+    }
+    const sent = new Set<number>();
+    for (const station of this._railNetwork.stationManager().getAll()) {
+      for (const rail of station.getRailroads()) {
+        if (sent.has(rail.id)) continue;
+        sent.add(rail.id);
+        this.addUpdate({
+          type: GameUpdateType.RailroadConstructionEvent,
+          id: rail.id,
+          tiles: rail.tiles,
+        });
+      }
+    }
+    if (this.startTick !== null) {
+      this.addUpdate({
+        type: GameUpdateType.SpawnPhaseEnd,
+        startTick: this.startTick,
+      });
+    }
+    if (this._isPaused) {
+      this.addUpdate({ type: GameUpdateType.GamePaused, paused: true });
+    }
+    for (const exec of this.execs) {
+      (exec as { resyncView?: () => void }).resyncView?.();
+    }
   }
 
   private isUnitPlanDriven(unitId: number): boolean {
@@ -1221,11 +1301,21 @@ export class GameImpl implements Game {
   addUnit(u: Unit) {
     this.unitGrid.addUnit(u);
     this._unitMap.set(u.id(), u);
+    this.unitTypeCounts.set(
+      u.type(),
+      (this.unitTypeCounts.get(u.type()) ?? 0) + 1,
+    );
   }
   removeUnit(u: Unit) {
     this.unitGrid.removeUnit(u);
-    this._unitMap.delete(u.id());
+    if (this._unitMap.delete(u.id())) {
+      this.unitTypeCounts.set(
+        u.type(),
+        (this.unitTypeCounts.get(u.type()) ?? 1) - 1,
+      );
+    }
     this.planDrivenUnitIds.delete(u.id());
+    this.currentMotionPlans.delete(u.id());
     if (u.hasTrainStation()) {
       this._railNetwork.removeStation(u);
     }
