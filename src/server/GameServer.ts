@@ -246,6 +246,10 @@ export class GameServer {
     if (gameConfig.scenario !== undefined) {
       this.gameConfig.scenario = gameConfig.scenario;
     }
+    if (gameConfig.disasterDurationPercent !== undefined) {
+      this.gameConfig.disasterDurationPercent =
+        gameConfig.disasterDurationPercent;
+    }
     if (gameConfig.director !== undefined) {
       this.gameConfig.director = gameConfig.director;
     }

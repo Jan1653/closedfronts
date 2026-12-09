@@ -76,6 +76,7 @@ export class HostLobbyModal extends BaseModal {
   @state() private gameStyle: GameStyle = GameStyle.ClosedFronts;
   @state() private scenario: Scenario | null = null;
   @state() private director: DirectorMode | null = null;
+  @state() private disasterDurationPercent = 100;
   @state() private nations: number = 0;
   @state() private defaultNationCount: number = 0;
   @state() private gameMode: GameMode = GameMode.FFA;
@@ -596,6 +597,7 @@ export class HostLobbyModal extends BaseModal {
               gameStyle: { selected: this.gameStyle },
               scenario: { selected: this.scenario },
               director: { selected: this.director },
+              disasterDuration: { selected: this.disasterDurationPercent },
               difficulty: {
                 selected: this.selectedDifficulty,
                 disabled: this.nations === 0,
@@ -746,6 +748,8 @@ export class HostLobbyModal extends BaseModal {
             @game-style-selected=${this.handleConfigGameStyleSelected}
             @scenario-selected=${this.handleConfigScenarioSelected}
             @director-selected=${this.handleConfigDirectorSelected}
+            @disaster-duration-selected=${this
+              .handleConfigDisasterDurationSelected}
             @difficulty-selected=${this.handleConfigDifficultySelected}
             @doomsday-clock-speed-selected=${this
               .handleConfigDoomsdayClockSpeedSelected}
@@ -943,6 +947,7 @@ export class HostLobbyModal extends BaseModal {
     this.gameStyle = GameStyle.ClosedFronts;
     this.scenario = null;
     this.director = null;
+    this.disasterDurationPercent = 100;
     this.nations = 0;
     this.defaultNationCount = 0;
     this.gameMode = GameMode.FFA;
@@ -1040,6 +1045,12 @@ export class HostLobbyModal extends BaseModal {
   private handleConfigScenarioSelected = (e: Event) => {
     const customEvent = e as CustomEvent<{ scenario: Scenario | null }>;
     this.scenario = customEvent.detail.scenario;
+    this.putGameConfig();
+  };
+
+  private handleConfigDisasterDurationSelected = (e: Event) => {
+    const customEvent = e as CustomEvent<{ percent: number }>;
+    this.disasterDurationPercent = customEvent.detail.percent;
     this.putGameConfig();
   };
 
@@ -1586,6 +1597,7 @@ export class HostLobbyModal extends BaseModal {
             // server, which only copies fields that are present.
             scenario: this.scenario,
             director: this.director,
+            disasterDurationPercent: this.disasterDurationPercent,
             bots: this.bots,
             infiniteGold: this.infiniteGold,
             donateGold: this.donateGold,

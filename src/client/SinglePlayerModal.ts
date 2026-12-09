@@ -146,6 +146,7 @@ export class SinglePlayerModal extends BaseModal {
   @state() private gameStyle: GameStyle = DEFAULT_OPTIONS.gameStyle;
   @state() private scenario: Scenario | null = null;
   @state() private director: DirectorMode | null = null;
+  @state() private disasterDurationPercent = 100;
   /** Set only by startTutorial(); relaxes the game for a first run. */
   private tutorialRun = false;
   @state() private nations: number = 0;
@@ -519,6 +520,7 @@ export class SinglePlayerModal extends BaseModal {
               gameStyle: { selected: this.gameStyle },
               scenario: { selected: this.scenario },
               director: { selected: this.director },
+              disasterDuration: { selected: this.disasterDurationPercent },
               difficulty: {
                 selected: this.selectedDifficulty,
                 disabled: this.nations === 0,
@@ -623,6 +625,8 @@ export class SinglePlayerModal extends BaseModal {
             @game-style-selected=${this.handleConfigGameStyleSelected}
             @scenario-selected=${this.handleConfigScenarioSelected}
             @director-selected=${this.handleConfigDirectorSelected}
+            @disaster-duration-selected=${this
+              .handleConfigDisasterDurationSelected}
             @difficulty-selected=${this.handleConfigDifficultySelected}
             @doomsday-clock-speed-selected=${this
               .handleConfigDoomsdayClockSpeedSelected}
@@ -689,6 +693,7 @@ export class SinglePlayerModal extends BaseModal {
     this.gameStyle = DEFAULT_OPTIONS.gameStyle;
     this.scenario = null;
     this.director = null;
+    this.disasterDurationPercent = 100;
     this.gameMode = DEFAULT_OPTIONS.gameMode;
     this.useRandomMap = DEFAULT_OPTIONS.useRandomMap;
     this.bots = DEFAULT_OPTIONS.bots;
@@ -762,6 +767,11 @@ export class SinglePlayerModal extends BaseModal {
   private handleConfigScenarioSelected = (e: Event) => {
     const customEvent = e as CustomEvent<{ scenario: Scenario | null }>;
     this.scenario = customEvent.detail.scenario;
+  };
+
+  private handleConfigDisasterDurationSelected = (e: Event) => {
+    const customEvent = e as CustomEvent<{ percent: number }>;
+    this.disasterDurationPercent = customEvent.detail.percent;
   };
 
   private handleConfigDirectorSelected = (e: Event) => {
@@ -1114,6 +1124,9 @@ export class SinglePlayerModal extends BaseModal {
               gameStyle: this.gameStyle,
               ...(this.scenario === null ? {} : { scenario: this.scenario }),
               ...(this.director === null ? {} : { director: this.director }),
+              ...(this.disasterDurationPercent === 100
+                ? {}
+                : { disasterDurationPercent: this.disasterDurationPercent }),
               spawnImmunityDuration: this.tutorialRun
                 ? TUTORIAL_IMMUNITY_TICKS
                 : null,

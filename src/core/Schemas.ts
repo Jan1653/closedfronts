@@ -337,6 +337,8 @@ export const GameConfigSchema = z.object({
   // Adaptive difficulty: the scenario watches how the humans are doing and
   // adjusts its pressure around the chosen difficulty.
   scenarioAdaptive: z.boolean().optional(),
+  // Length of natural disasters, percent of the built-in durations.
+  disasterDurationPercent: z.number().int().min(25).max(300).optional(),
   // The game director: "adaptive" follows how the humans are doing, "bastion"
   // is the Last Bastion difficulty. Absent or null = off.
   director: z.enum(["adaptive", "bastion"]).nullable().optional(),

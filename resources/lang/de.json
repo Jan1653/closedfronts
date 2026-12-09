@@ -1293,6 +1293,17 @@
     "bastion": "Letzte Bastion",
     "bastion_desc": "Eine besondere Schwierigkeit: ein harter Kampf von der ersten bis zur letzten Minute, der sich danach richtet, wie gut ihr spielt."
   },
+  "disaster_duration": {
+    "title": "Dauer der Katastrophen",
+    "short": "Kurz",
+    "short_desc": "Halb so lang.",
+    "normal": "Normal",
+    "normal_desc": "Eine Dürre dauert eine Minute.",
+    "long": "Lang",
+    "long_desc": "Doppelt so lang.",
+    "very_long": "Sehr lang",
+    "very_long_desc": "Dreimal so lang."
+  },
   "build_menu": {
     "blocked": {
       "disabled": "In dieser Runde deaktiviert",

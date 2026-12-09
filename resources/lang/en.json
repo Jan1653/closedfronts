@@ -511,6 +511,17 @@
     "landslide": "Landslide",
     "tsunami": "Tsunami"
   },
+  "disaster_duration": {
+    "long": "Long",
+    "long_desc": "Twice as long.",
+    "normal": "Normal",
+    "normal_desc": "A drought lasts a minute.",
+    "short": "Short",
+    "short_desc": "Half as long.",
+    "title": "Disaster length",
+    "very_long": "Very long",
+    "very_long_desc": "Three times as long."
+  },
   "discord_user_header": {
     "avatar_alt": "Avatar"
   },

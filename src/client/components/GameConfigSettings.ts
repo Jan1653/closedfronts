@@ -239,6 +239,9 @@ export interface GameConfigSettingsData {
   director?: {
     selected: DirectorMode | null;
   };
+  disasterDuration?: {
+    selected: number;
+  };
   difficulty: {
     selected: Difficulty;
     disabled: boolean;
@@ -318,6 +321,48 @@ export class GameConfigSettings extends LitElement {
   private handleScenarioSelect = (scenario: Scenario | null) => {
     this.emit("scenario-selected", { scenario });
   };
+
+  private handleDisasterDurationSelect = (percent: number) => {
+    this.emit("disaster-duration-selected", { percent });
+  };
+
+  // How long natural disasters last, as a share of the built-in durations.
+  private renderDisasterDurationCards(duration: { selected: number }) {
+    const cards: { value: number; title: string; desc: string }[] = [
+      {
+        value: 50,
+        title: translateText("disaster_duration.short"),
+        desc: translateText("disaster_duration.short_desc"),
+      },
+      {
+        value: 100,
+        title: translateText("disaster_duration.normal"),
+        desc: translateText("disaster_duration.normal_desc"),
+      },
+      {
+        value: 200,
+        title: translateText("disaster_duration.long"),
+        desc: translateText("disaster_duration.long_desc"),
+      },
+      {
+        value: 300,
+        title: translateText("disaster_duration.very_long"),
+        desc: translateText("disaster_duration.very_long_desc"),
+      },
+    ];
+    return html`
+      <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
+        ${cards.map((card) =>
+          this.renderChoiceCard(
+            duration.selected === card.value,
+            card.title,
+            card.desc,
+            () => this.handleDisasterDurationSelect(card.value),
+          ),
+        )}
+      </div>
+    `;
+  }
 
   private handleDirectorSelect = (director: DirectorMode | null) => {
     this.emit("director-selected", { director });
@@ -620,15 +665,6 @@ export class GameConfigSettings extends LitElement {
               "scenario.title",
               this.renderScenarioCards(settings.scenario),
             )}
-        ${settings.director === undefined
-          ? ""
-          : renderSection(
-              DIFFICULTY_ICON,
-              "text-rose-400",
-              "bg-rose-500/20",
-              "director.title",
-              this.renderDirectorCards(settings.director),
-            )}
         ${renderSection(
           STYLE_ICON,
           "text-amber-400",
@@ -702,6 +738,24 @@ export class GameConfigSettings extends LitElement {
             </div>
           `,
         )}
+        ${settings.director === undefined
+          ? ""
+          : renderSection(
+              DIFFICULTY_ICON,
+              "text-rose-400",
+              "bg-rose-500/20",
+              "director.title",
+              this.renderDirectorCards(settings.director),
+            )}
+        ${settings.disasterDuration === undefined
+          ? ""
+          : renderSection(
+              DIFFICULTY_ICON,
+              "text-sky-400",
+              "bg-sky-500/20",
+              "disaster_duration.title",
+              this.renderDisasterDurationCards(settings.disasterDuration),
+            )}
         ${renderSection(
           MODE_ICON,
           "text-purple-400",

@@ -1312,10 +1312,29 @@ export class Config {
     return 7200; // ~12 minutes
   }
 
+  // How long disasters last in this game, as a percentage of the built-in
+  // durations (the lobby offers short / normal / long).
+  disasterDurationPercent(): number {
+    return this._gameConfig.disasterDurationPercent ?? 100;
+  }
+
   disasterDurationTicks(type: NaturalDisasterType): Tick {
+    return Math.max(
+      50,
+      Math.floor(
+        (this.disasterBaseDurationTicks(type) *
+          this.disasterDurationPercent()) /
+          100,
+      ),
+    );
+  }
+
+  private disasterBaseDurationTicks(type: NaturalDisasterType): Tick {
     switch (type) {
       case NaturalDisasterType.Drought:
-        return 1800; // 3 minutes — long, so saved-up oil matters
+        // 1 minute. At 3 minutes with every pump dry it stalled whole games:
+        // nobody could attack, sail or run a train for the length of it.
+        return 600;
       case NaturalDisasterType.Flood:
         return 900;
       case NaturalDisasterType.Landslide:
