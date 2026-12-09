@@ -376,6 +376,10 @@ export class NukeExecution implements Execution {
     for (const tile of toDestroy) {
       const owner = mg.owner(tile);
       if (owner.isPlayer()) {
+        // A shielded player keeps the ground under the blast: the bomb still
+        // wrecks what stands on it (below), but it cannot be what removes
+        // them from the game.
+        if (owner.isShielded()) continue;
         owner.relinquish(tile);
         tilesPerPlayers.set(owner, (tilesPerPlayers.get(owner) ?? 0) + 1);
       }

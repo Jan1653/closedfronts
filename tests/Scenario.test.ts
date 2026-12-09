@@ -175,3 +175,37 @@ describe("scenarios", () => {
     expect(snap(a.game)).toEqual(snap(b.game));
   });
 });
+
+describe("scenario play style", () => {
+  test("together: hordes join the enemy side, never the humans", async () => {
+    const { GameMode, HumansVsNations, ColoredTeams } =
+      await import("../src/core/game/Game");
+    const game = await setup(
+      "plains",
+      {
+        scenario: Scenario.Zombies,
+        gameMode: GameMode.Team,
+        playerTeams: HumansVsNations,
+      },
+      [new PlayerInfo("p", PlayerType.Human, "client01", "p_id")],
+    );
+    const p = game.player("p_id");
+    expect(p.team()).toBe(ColoredTeams.Humans);
+    const land = landTiles(game);
+    for (let i = 0; i < 50; i++) p.conquer(land[i]);
+    p.setSpawnTile(land[0]);
+    const exec = new ScenarioExecution("game0001", Scenario.Zombies);
+    game.addExecution(exec);
+    executeTicks(game, 2);
+    const horde: Player = (exec as any).createHorde(
+      "Zombies team",
+      5_000,
+      land[land.length - 1],
+      3,
+      false,
+      true,
+    );
+    expect(horde.team()).toBe(ColoredTeams.Nations);
+    expect(horde.isFriendly(p)).toBe(false);
+  });
+});

@@ -1,7 +1,10 @@
 import {
+  ColoredTeams,
   Difficulty,
   Execution,
   Game,
+  GameMode,
+  HumansVsNations,
   MessageType,
   Player,
   PlayerInfo,
@@ -624,8 +627,17 @@ export class ScenarioExecution implements Execution {
     // A nation by type, though it runs its own mind (HordeExecution): a tribe
     // may only hold a third of the troops a nation can, which left the hordes
     // too thin to worry anyone.
+    // In a team game the dead join the enemy side — never a human team.
+    const { gameMode, playerTeams } = this.mg.config().gameConfig();
+    const team =
+      gameMode !== GameMode.Team
+        ? null
+        : playerTeams === HumansVsNations
+          ? ColoredTeams.Nations
+          : ColoredTeams.Bot;
     const horde = this.mg.addPlayer(
       new PlayerInfo(name, PlayerType.Nation, null, id),
+      team,
     );
     if (this.claimDisc(horde, center, radius, takeFromHumans) === 0) {
       return null;

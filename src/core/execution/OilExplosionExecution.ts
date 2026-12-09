@@ -56,7 +56,9 @@ export class OilExplosionExecution implements Execution {
         if (dx * dx + dy * dy > outer2) continue;
         const tile = mg.ref(px, py);
         const owner = mg.owner(tile);
-        if (owner.isPlayer()) (owner as Player).relinquish(tile);
+        if (owner.isPlayer() && !(owner as Player).isShielded()) {
+          (owner as Player).relinquish(tile);
+        }
       }
     }
 

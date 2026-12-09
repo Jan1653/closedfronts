@@ -235,6 +235,8 @@ export interface GameConfigSettingsData {
   };
   scenario?: {
     selected: Scenario | null;
+    // All humans one team against the scenario's enemy, or each for himself.
+    together: boolean;
   };
   director?: {
     selected: DirectorMode | null;
@@ -395,8 +397,38 @@ export class GameConfigSettings extends LitElement {
     `;
   }
 
+  private handleScenarioTogetherSelect = (together: boolean) => {
+    this.emit("scenario-together-selected", { together });
+  };
+
+  // How the humans play a scenario: as one team, or each for himself.
+  private renderScenarioPlayStyle(scenario: {
+    selected: Scenario | null;
+    together: boolean;
+  }) {
+    return html`
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mt-4">
+        ${this.renderChoiceCard(
+          scenario.together,
+          translateText("scenario.together"),
+          translateText("scenario.together_desc"),
+          () => this.handleScenarioTogetherSelect(true),
+        )}
+        ${this.renderChoiceCard(
+          !scenario.together,
+          translateText("scenario.alone"),
+          translateText("scenario.alone_desc"),
+          () => this.handleScenarioTogetherSelect(false),
+        )}
+      </div>
+    `;
+  }
+
   // Scenario cards: none, then one per scenario.
-  private renderScenarioCards(scenario: { selected: Scenario | null }) {
+  private renderScenarioCards(scenario: {
+    selected: Scenario | null;
+    together: boolean;
+  }) {
     const cards: {
       value: Scenario | null;
       title: string;
@@ -434,6 +466,9 @@ export class GameConfigSettings extends LitElement {
           ),
         )}
       </div>
+      ${scenario.selected === null
+        ? nothing
+        : this.renderScenarioPlayStyle(scenario)}
     `;
   }
 
@@ -756,34 +791,37 @@ export class GameConfigSettings extends LitElement {
               "disaster_duration.title",
               this.renderDisasterDurationCards(settings.disasterDuration),
             )}
-        ${renderSection(
-          MODE_ICON,
-          "text-purple-400",
-          "bg-purple-500/20",
-          "host_modal.mode",
-          html`
-            <div class="grid grid-cols-2 gap-4">
-              ${[GameMode.FFA, GameMode.Team].map((mode) => {
-                const isSelected = settings.gameMode.selected === mode;
-                return html`
-                  <button
-                    class="${cardClass(isSelected, "py-6 text-center")}"
-                    @click=${() => this.handleGameModeSelect(mode)}
-                  >
-                    <span
-                      class="text-sm font-bold text-white uppercase tracking-widest"
-                    >
-                      ${mode === GameMode.FFA
-                        ? translateText("game_mode.ffa")
-                        : translateText("game_mode.teams")}
-                    </span>
-                  </button>
-                `;
-              })}
-            </div>
-          `,
-        )}
-        ${settings.gameMode.selected === GameMode.FFA
+        ${settings.scenario?.selected
+          ? nothing
+          : renderSection(
+              MODE_ICON,
+              "text-purple-400",
+              "bg-purple-500/20",
+              "host_modal.mode",
+              html`
+                <div class="grid grid-cols-2 gap-4">
+                  ${[GameMode.FFA, GameMode.Team].map((mode) => {
+                    const isSelected = settings.gameMode.selected === mode;
+                    return html`
+                      <button
+                        class="${cardClass(isSelected, "py-6 text-center")}"
+                        @click=${() => this.handleGameModeSelect(mode)}
+                      >
+                        <span
+                          class="text-sm font-bold text-white uppercase tracking-widest"
+                        >
+                          ${mode === GameMode.FFA
+                            ? translateText("game_mode.ffa")
+                            : translateText("game_mode.teams")}
+                        </span>
+                      </button>
+                    `;
+                  })}
+                </div>
+              `,
+            )}
+        ${settings.gameMode.selected === GameMode.FFA ||
+        settings.scenario?.selected
           ? nothing
           : html`
               <section class="space-y-6">
@@ -823,9 +861,18 @@ export class GameConfigSettings extends LitElement {
           settings.options.titleKey,
           html`
             <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+              ${settings.scenario?.selected
+                ? html`<div
+                    class="col-span-2 lg:col-span-4 rounded-xl p-4 border text-sm text-white/70 ${INACTIVE_CARD}"
+                  >
+                    ${translateText("scenario.own_enemy")}
+                  </div>`
+                : nothing}
               <div
-                class="col-span-2 rounded-xl p-4 flex flex-col justify-center border transition-all duration-200 ${settings
-                  .options.bots.value > 0
+                class="col-span-2 rounded-xl p-4 flex-col justify-center border transition-all duration-200 ${settings
+                  .scenario?.selected
+                  ? "hidden"
+                  : "flex"} ${settings.options.bots.value > 0
                   ? ACTIVE_CARD
                   : INACTIVE_CARD}"
               >
@@ -840,7 +887,9 @@ export class GameConfigSettings extends LitElement {
                 ></fluent-slider>
               </div>
 
-              ${settings.options.nations && !settings.options.nations.hidden
+              ${settings.options.nations &&
+              !settings.options.nations.hidden &&
+              !settings.scenario?.selected
                 ? html`<div
                     class="col-span-2 rounded-xl p-4 flex flex-col justify-center border transition-all duration-200 ${settings
                       .options.nations.value > 0

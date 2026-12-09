@@ -1276,13 +1276,18 @@
   "scenario": {
     "none": "Kein Szenario",
     "none_desc": "Ein normales Spiel.",
+    "own_enemy": "Dieses Szenario bringt seinen eigenen Gegner mit: Stämme und Nationen sind aus.",
     "pandemic": "Pandemie",
     "pandemic_desc": "Die Welt ist infiziert. Die Infektion kriecht über eure Grenzen und bricht mitten in eurem Land aus, bis ihr die Welt zurückerobert.",
     "title": "Szenario",
     "zombies": "Zombie-Attacke",
     "zombies_desc": "Horden erheben sich in Wellen in eurer Nähe, marschieren auf die Lebenden zu und machen eure Leute zu ihresgleichen. Keine Stämme – nur ihr und die Toten.",
     "holy_empire": "Heiliges Reich",
-    "holy_empire_desc": "Ein riesiges Reich gegen alle. Es wächst mit der Zahl der Spieler, denen es gegenübersteht, und sein Ritterorden zieht Kreuzzug um Kreuzzug aus."
+    "holy_empire_desc": "Ein riesiges Reich gegen alle. Es wächst mit der Zahl der Spieler, denen es gegenübersteht, und sein Ritterorden zieht Kreuzzug um Kreuzzug aus.",
+    "together": "Gemeinsam",
+    "together_desc": "Alle Spieler sind ein Team gegen den Feind.",
+    "alone": "Jeder für sich",
+    "alone_desc": "Ihr kämpft gegen den Feind – und gegeneinander."
   },
   "director": {
     "title": "Besondere Schwierigkeit",

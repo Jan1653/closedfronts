@@ -12,6 +12,7 @@ import {
   GameMode,
   GameStyle,
   GameType,
+  HumansVsNations,
   maps,
   NaturalDisasterType,
   UnitType,
@@ -146,6 +147,7 @@ export class SinglePlayerModal extends BaseModal {
   @state() private gameStyle: GameStyle = DEFAULT_OPTIONS.gameStyle;
   @state() private scenario: Scenario | null = null;
   @state() private director: DirectorMode | null = null;
+  @state() private scenarioTogether = true;
   @state() private disasterDurationPercent = 100;
   /** Set only by startTutorial(); relaxes the game for a first run. */
   private tutorialRun = false;
@@ -518,7 +520,10 @@ export class SinglePlayerModal extends BaseModal {
                 mapWins: this.mapWins,
               },
               gameStyle: { selected: this.gameStyle },
-              scenario: { selected: this.scenario },
+              scenario: {
+                selected: this.scenario,
+                together: this.scenarioTogether,
+              },
               director: { selected: this.director },
               disasterDuration: { selected: this.disasterDurationPercent },
               difficulty: {
@@ -625,6 +630,8 @@ export class SinglePlayerModal extends BaseModal {
             @game-style-selected=${this.handleConfigGameStyleSelected}
             @scenario-selected=${this.handleConfigScenarioSelected}
             @director-selected=${this.handleConfigDirectorSelected}
+            @scenario-together-selected=${this
+              .handleConfigScenarioTogetherSelected}
             @disaster-duration-selected=${this
               .handleConfigDisasterDurationSelected}
             @difficulty-selected=${this.handleConfigDifficultySelected}
@@ -693,6 +700,7 @@ export class SinglePlayerModal extends BaseModal {
     this.gameStyle = DEFAULT_OPTIONS.gameStyle;
     this.scenario = null;
     this.director = null;
+    this.scenarioTogether = true;
     this.disasterDurationPercent = 100;
     this.gameMode = DEFAULT_OPTIONS.gameMode;
     this.useRandomMap = DEFAULT_OPTIONS.useRandomMap;
@@ -773,6 +781,25 @@ export class SinglePlayerModal extends BaseModal {
     const customEvent = e as CustomEvent<{ percent: number }>;
     this.disasterDurationPercent = customEvent.detail.percent;
   };
+
+  private handleConfigScenarioTogetherSelected = (e: Event) => {
+    const customEvent = e as CustomEvent<{ together: boolean }>;
+    this.scenarioTogether = customEvent.detail.together;
+  };
+
+  // A scenario decides the mode: together is all humans against the
+  // scenario's side (Humans vs Nations), alone is everyone for himself.
+  private scenarioGameMode(): GameMode {
+    if (this.scenario === null) return this.gameMode;
+    return this.scenarioTogether ? GameMode.Team : GameMode.FFA;
+  }
+
+  private scenarioPlayerTeams() {
+    if (this.scenario !== null && this.scenarioTogether) {
+      return HumansVsNations;
+    }
+    return this.teamCount;
+  }
 
   private handleConfigDirectorSelected = (e: Event) => {
     const customEvent = e as CustomEvent<{ director: DirectorMode | null }>;
@@ -1118,8 +1145,8 @@ export class SinglePlayerModal extends BaseModal {
                 ? GameMapSize.Compact
                 : GameMapSize.Normal,
               gameType: GameType.Singleplayer,
-              gameMode: this.gameMode,
-              playerTeams: this.teamCount,
+              gameMode: this.scenarioGameMode(),
+              playerTeams: this.scenarioPlayerTeams(),
               difficulty: this.selectedDifficulty,
               gameStyle: this.gameStyle,
               ...(this.scenario === null ? {} : { scenario: this.scenario }),

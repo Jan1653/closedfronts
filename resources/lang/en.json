@@ -1585,13 +1585,18 @@
     "replay_speed": "Replay speed"
   },
   "scenario": {
+    "alone": "Each for himself",
+    "alone_desc": "You fight the enemy — and each other.",
     "holy_empire": "Holy Empire",
     "holy_empire_desc": "One giant realm against everyone. It grows with the number of players it faces, and its order of knights rides out on crusade after crusade.",
     "none": "No scenario",
     "none_desc": "A normal game.",
+    "own_enemy": "This scenario brings its own enemy: tribes and nations are off.",
     "pandemic": "Pandemic",
     "pandemic_desc": "The world is infected. The infection creeps over your borders and breaks out inside your own land until you win the world back.",
     "title": "Scenario",
+    "together": "Together",
+    "together_desc": "All players are one team against the enemy.",
     "zombies": "Zombie attack",
     "zombies_desc": "Hordes rise near you in waves, march on the living and turn your people into more of them. No tribes — just you and the dead."
   },

@@ -141,6 +141,11 @@ export class PlayerImpl implements Player {
   // director and the scenarios. Never sent to the client.
   private _boostTroops = 100;
   private _boostGold = 100;
+  // Last Bastion: while shielded, computer players cannot take this player's
+  // land and bombs do not strip it. See DirectorExecution.
+  private _shieldedUntil: Tick = 0;
+  // Set by PlayerExecution when it has wound this player down after death.
+  private _deathHandled = false;
   // Tiles conquered since the last updateOil, split by what they were taken
   // from (wilderness vs another player) because the two are billed at
   // different oil rates. Incremented by GameImpl.conquer(), hence public.
@@ -1362,6 +1367,22 @@ export class PlayerImpl implements Player {
     else this._devTroopRate = clamped;
   }
 
+  isShielded(): boolean {
+    return this.mg.ticks() < this._shieldedUntil;
+  }
+
+  shieldUntil(tick: Tick): void {
+    if (tick > this._shieldedUntil) this._shieldedUntil = tick;
+  }
+
+  deathHandled(): boolean {
+    return this._deathHandled;
+  }
+
+  setDeathHandled(handled: boolean): void {
+    this._deathHandled = handled;
+  }
+
   boost(kind: BoostKind): number {
     return kind === "gold" ? this._boostGold : this._boostTroops;
   }
@@ -2184,6 +2205,8 @@ export class PlayerImpl implements Player {
     treatAFKFriendly: boolean = false,
   ): boolean {
     if (this.type() !== PlayerType.Human) {
+      // A shielded player's last ground is off limits to computer players.
+      if (player.isShielded()) return false;
       // Only human attackers respect PVP immunity
       return !this.isFriendly(player, treatAFKFriendly);
     }

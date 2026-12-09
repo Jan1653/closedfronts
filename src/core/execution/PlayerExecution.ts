@@ -80,6 +80,7 @@ export class PlayerExecution implements Execution {
     if (!this.player.isAlive()) {
       this.removeOnDeath();
       this.active = false;
+      this.player.setDeathHandled(true);
       this.mg.stats().playerKilled(this.player, ticks);
       return;
     }

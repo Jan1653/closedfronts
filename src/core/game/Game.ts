@@ -844,6 +844,11 @@ export interface Player {
   // Testing aids; see Config.devToolsAllowed for who may use them.
   devRate(kind: DevRateKind): number;
   setDevRate(kind: DevRateKind, rate: number): void;
+  // Last Bastion's protection of a player's last ground; see PlayerImpl.
+  isShielded(): boolean;
+  shieldUntil(tick: Tick): void;
+  deathHandled(): boolean;
+  setDeathHandled(handled: boolean): void;
   // Hidden handicap in percent (100 = unchanged); see PlayerImpl.
   boost(kind: BoostKind): number;
   setBoost(kind: BoostKind, percent: number): void;
@@ -1033,7 +1038,8 @@ export interface Game extends GameMap {
   playerByClientID(id: ClientID): Player | null;
   playerBySmallID(id: number): Player | TerraNullius;
   hasPlayer(id: PlayerID): boolean;
-  addPlayer(playerInfo: PlayerInfo): Player;
+  // Without a team, team games pick one by the usual rules.
+  addPlayer(playerInfo: PlayerInfo, team?: Team | null): Player;
   terraNullius(): TerraNullius;
   owner(ref: TileRef): Player | TerraNullius;
 

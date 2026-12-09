@@ -19,6 +19,7 @@ import {
   GameMapType,
   GameMode,
   GameStyle,
+  HumansVsNations,
   NaturalDisasterType,
   UnitType,
 } from "../core/game/Game";
@@ -76,6 +77,7 @@ export class HostLobbyModal extends BaseModal {
   @state() private gameStyle: GameStyle = GameStyle.ClosedFronts;
   @state() private scenario: Scenario | null = null;
   @state() private director: DirectorMode | null = null;
+  @state() private scenarioTogether = true;
   @state() private disasterDurationPercent = 100;
   @state() private nations: number = 0;
   @state() private defaultNationCount: number = 0;
@@ -595,7 +597,10 @@ export class HostLobbyModal extends BaseModal {
                 randomMapDivider: true,
               },
               gameStyle: { selected: this.gameStyle },
-              scenario: { selected: this.scenario },
+              scenario: {
+                selected: this.scenario,
+                together: this.scenarioTogether,
+              },
               director: { selected: this.director },
               disasterDuration: { selected: this.disasterDurationPercent },
               difficulty: {
@@ -748,6 +753,8 @@ export class HostLobbyModal extends BaseModal {
             @game-style-selected=${this.handleConfigGameStyleSelected}
             @scenario-selected=${this.handleConfigScenarioSelected}
             @director-selected=${this.handleConfigDirectorSelected}
+            @scenario-together-selected=${this
+              .handleConfigScenarioTogetherSelected}
             @disaster-duration-selected=${this
               .handleConfigDisasterDurationSelected}
             @difficulty-selected=${this.handleConfigDifficultySelected}
@@ -947,6 +954,7 @@ export class HostLobbyModal extends BaseModal {
     this.gameStyle = GameStyle.ClosedFronts;
     this.scenario = null;
     this.director = null;
+    this.scenarioTogether = true;
     this.disasterDurationPercent = 100;
     this.nations = 0;
     this.defaultNationCount = 0;
@@ -1053,6 +1061,26 @@ export class HostLobbyModal extends BaseModal {
     this.disasterDurationPercent = customEvent.detail.percent;
     this.putGameConfig();
   };
+
+  private handleConfigScenarioTogetherSelected = (e: Event) => {
+    const customEvent = e as CustomEvent<{ together: boolean }>;
+    this.scenarioTogether = customEvent.detail.together;
+    this.putGameConfig();
+  };
+
+  // A scenario decides the mode: together is all humans against the
+  // scenario's side (Humans vs Nations), alone is everyone for himself.
+  private scenarioGameMode(): GameMode {
+    if (this.scenario === null) return this.gameMode;
+    return this.scenarioTogether ? GameMode.Team : GameMode.FFA;
+  }
+
+  private scenarioPlayerTeams() {
+    if (this.scenario !== null && this.scenarioTogether) {
+      return HumansVsNations;
+    }
+    return this.teamCount;
+  }
 
   private handleConfigDirectorSelected = (e: Event) => {
     const customEvent = e as CustomEvent<{ director: DirectorMode | null }>;
@@ -1606,12 +1634,12 @@ export class HostLobbyModal extends BaseModal {
             donateTroops: this.donateTroops,
             instantBuild: this.instantBuild,
             randomSpawn: this.randomSpawn,
-            gameMode: this.gameMode,
+            gameMode: this.scenarioGameMode(),
             disabledUnits: this.disabledUnits,
             spawnImmunityDuration: this.spawnImmunity
               ? spawnImmunityTicks
               : null,
-            playerTeams: this.teamCount,
+            playerTeams: this.scenarioPlayerTeams(),
             teamAssignments: this.teamAssignments,
             nations: sliderToNationsConfig(
               this.nations,
